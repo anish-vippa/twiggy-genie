@@ -1,0 +1,349 @@
+{
+  "kind": "read-only local interpretation and catalogue checks",
+  "limitations": "No live LLM, MCP conversation, order completion or confirmation evaluation.",
+  "scenarios": 40,
+  "failed_checks": [],
+  "mean_ms": 6.28,
+  "results": [
+    {
+      "id": 1,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 4,
+      "elapsed_ms": 8.69
+    },
+    {
+      "id": 2,
+      "checks": {
+        "diet": true
+      },
+      "matches": 6,
+      "elapsed_ms": 6.64
+    },
+    {
+      "id": 3,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.75
+    },
+    {
+      "id": 4,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": 5,
+      "checks": {},
+      "matches": 0,
+      "elapsed_ms": 6.28
+    },
+    {
+      "id": 6,
+      "checks": {
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 9.14
+    },
+    {
+      "id": 7,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 6,
+      "elapsed_ms": 7.2
+    },
+    {
+      "id": 8,
+      "checks": {},
+      "matches": 6,
+      "elapsed_ms": 7.35
+    },
+    {
+      "id": 9,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 5.88
+    },
+    {
+      "id": 10,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 7.3
+    },
+    {
+      "id": 11,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": 12,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 7.25
+    },
+    {
+      "id": 13,
+      "checks": {
+        "allergen": true,
+        "price": true
+      },
+      "matches": 4,
+      "elapsed_ms": 6.67
+    },
+    {
+      "id": 14,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 6,
+      "elapsed_ms": 6.78
+    },
+    {
+      "id": 15,
+      "checks": {},
+      "matches": 0,
+      "elapsed_ms": 6.33
+    },
+    {
+      "id": 16,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 8.78
+    },
+    {
+      "id": 17,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.26
+    },
+    {
+      "id": 18,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": 19,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 9.06
+    },
+    {
+      "id": 20,
+      "checks": {
+        "allergen": true,
+        "price": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.46
+    },
+    {
+      "id": 21,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 6,
+      "elapsed_ms": 8.99
+    },
+    {
+      "id": 22,
+      "checks": {},
+      "matches": 6,
+      "elapsed_ms": 9.01
+    },
+    {
+      "id": 23,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 6.94
+    },
+    {
+      "id": 24,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.21
+    },
+    {
+      "id": 25,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": 26,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.19
+    },
+    {
+      "id": 27,
+      "checks": {
+        "allergen": true,
+        "price": true
+      },
+      "matches": 3,
+      "elapsed_ms": 8.25
+    },
+    {
+      "id": 28,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 6,
+      "elapsed_ms": 6.47
+    },
+    {
+      "id": 29,
+      "checks": {},
+      "matches": 0,
+      "elapsed_ms": 9.03
+    },
+    {
+      "id": 30,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 6.21
+    },
+    {
+      "id": 31,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 7.97
+    },
+    {
+      "id": 32,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.06
+    },
+    {
+      "id": 33,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 7.91
+    },
+    {
+      "id": 34,
+      "checks": {
+        "allergen": true,
+        "price": true
+      },
+      "matches": 0,
+      "elapsed_ms": 6.32
+    },
+    {
+      "id": 35,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "price": true
+      },
+      "matches": 6,
+      "elapsed_ms": 9.42
+    },
+    {
+      "id": 36,
+      "checks": {},
+      "matches": 6,
+      "elapsed_ms": 6.45
+    },
+    {
+      "id": 37,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 6,
+      "elapsed_ms": 8.64
+    },
+    {
+      "id": 38,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 5.99
+    },
+    {
+      "id": 39,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": 40,
+      "checks": {
+        "allergen": true,
+        "safe_alternative": true
+      },
+      "matches": 0,
+      "elapsed_ms": 8.36
+    }
+  ]
+}
