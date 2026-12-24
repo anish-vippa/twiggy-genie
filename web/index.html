@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie | Food discovery</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="nav-inner">
+      <a class="brand" href="/" aria-label="Twiggy Genie home">
+        <span class="brand-mark" id="brand-mark"></span><span>Twiggy <b>Genie</b></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <button class="nav-link active" data-nav="discover">Discover</button>
+        <button class="nav-link" data-nav="orders">Orders</button>
+        <button class="nav-link" data-nav="profile">Preferences</button>
+      </nav>
+      <div class="nav-actions">
+        <button class="location" id="location"></button>
+        <button class="cart-button" id="open-cart"></button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow hero-badge"><span class="pulse"></span> SIMULATED FOOD DELIVERY</div>
+        <h1>Find your next<br><em>great meal.</em></h1>
+        <p>Explore local favourites or let Genie find a dish that fits your taste.</p>
+        <button class="hero-action" id="ask-genie">Ask Genie <span>↗</span></button>
+      </div>
+      <div class="hero-art" aria-hidden="true" id="hero-art"></div>
+    </section>
+    <div class="workspace">
+      <section class="discovery" aria-labelledby="discover-title">
+        <div class="section-heading">
+          <div><div class="eyebrow overline">THE CATALOGUE</div><h2 id="discover-title">Explore dishes</h2></div>
+          <span class="result-count" id="result-count"></span>
+        </div>
+        <div class="filters" aria-label="Dish filters">
+          <button class="filter selected" data-filter="all">All dishes</button>
+          <button class="filter" data-filter="spicy">Spicy</button>
+          <button class="filter" data-filter="jain">Jain-friendly</button>
+          <button class="filter" data-filter="budget">Under ₹300</button>
+        </div>
+        <div class="search-row">
+          <label class="search-box"><span id="search-icon"></span><input id="search" placeholder="Search dishes or cuisines" aria-label="Search dishes or cuisines"></label>
+          <button id="restaurants-btn" class="outline-btn">Restaurants</button>
+        </div>
+        <div id="request-limits" class="request-limits" hidden></div>
+        <div class="dish-grid" id="dish-grid" aria-live="polite"></div>
+        <button class="load-more" id="load-more">Show more dishes</button>
+      </section>
+      <aside class="genie-panel" aria-label="Genie assistant">
+        <div class="genie-header">
+          <div class="genie-icon" id="genie-icon"></div>
+          <div><h2>Genie assistant</h2><div class="online"><span></span> Ready to help</div></div>
+        </div>
+        <div class="chat-scroll" id="chat-scroll" aria-live="polite">
+          <div class="chat-date">TODAY</div>
+          <div class="bubble assistant-bubble">Hi! I’m Genie. Tell me what you’re craving and I’ll look for dishes that fit your preferences.</div>
+          <div class="suggest-label">TRY ASKING</div>
+          <div class="suggestions">
+            <button>Spicy food under ₹300</button>
+            <button>Jain-friendly dishes</button>
+            <button>Something within 30 minutes</button>
+            <button id="time-suggestions">Suggestions for this time</button>
+            <button id="weather-suggestions">Suggest for weather</button>
+          </div>
+        </div>
+        <form class="chat-form" id="chat-form">
+          <input id="chat-input" placeholder="Ask Genie anything…" autocomplete="off" maxlength="1000" aria-label="Message Genie">
+          <button class="mic-btn" id="mic-btn" type="button" aria-label="Voice input" title="Voice input"></button>
+          <button aria-label="Send message" type="submit" id="send-btn">↑</button>
+        </form>
+        <label class="voice-option"><input type="checkbox" id="speak-replies"> Read replies aloud</label>
+        <div class="chat-note" id="chat-note">Local assistant · simulated orders</div>
+      </aside>
+    </div>
+    <footer> T W I G G Y &nbsp; G E N I E <span>·</span> A simulated ordering experience</footer>
+  </main>
+  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
