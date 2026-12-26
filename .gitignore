@@ -9,5 +9,16 @@ reports/*
 !reports/local-checks.json
 !reports/agent-checks.json
 !reports/agent-checks-before-query-fix.json
+!reports/redesign-agent-checks.json
+!reports/conversation-checks.json
+!reports/conversation-before-fix.json
+!reports/live-evaluation.json
+!reports/live-evaluation-summary.json
+!reports/live-evaluation-before-fix.json
+!reports/live-evaluation-before-fix-summary.json
+!reports/live-conversations.json
+!reports/live-evaluation-iteration.json
+!reports/live-evaluation-iteration-summary.json
+!reports/live-conversations-iteration.json
 work/
 *.log

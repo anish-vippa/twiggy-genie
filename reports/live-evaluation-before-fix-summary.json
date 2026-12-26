@@ -1,0 +1,43 @@
+{
+  "scenarios": 40,
+  "partial_check_pass_rate": 0.425,
+  "failed_scenario_ids": [
+    5,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    18,
+    22,
+    23,
+    24,
+    25,
+    26,
+    31,
+    32,
+    33,
+    34,
+    37,
+    38,
+    39,
+    40
+  ],
+  "constraint_checks": 49,
+  "failed_constraint_checks": 4,
+  "constraint_check_failure_rate": 0.0816,
+  "mean_latency_ms": 7162.69,
+  "mean_tool_calls": 1.68,
+  "usage": {
+    "input_tokens": 164709,
+    "output_tokens": 5577,
+    "thinking_tokens": 0,
+    "cached_tokens": 5199,
+    "model_requests": 91
+  },
+  "estimated_standard_paid_usd": 0.061951,
+  "note": "Partial checks can pass on empty results. These rates do not establish task success."
+}

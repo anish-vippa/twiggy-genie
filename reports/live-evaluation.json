@@ -1,0 +1,790 @@
+{
+  "mode": "live Gemini and MCP",
+  "model": "gemini-3.5-flash-lite",
+  "timestamp_utc": "2026-12-26T15:13:16Z",
+  "limitations": "Partial assertions only. No order placement. Token estimates exclude failed calls.",
+  "scenarios": 40,
+  "failed_checks": 58,
+  "mean_latency_ms": 97538.62,
+  "mean_tool_calls": 0.05,
+  "results": [
+    {
+      "id": 1,
+      "prompt": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "checks": {
+        "response_available": false,
+        "spice_relevance": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_restaurants"
+      ],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 21215.71
+    },
+    {
+      "id": 2,
+      "prompt": "get me a light jain lunch",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18349.96
+    },
+    {
+      "id": 3,
+      "prompt": "I want prawn curry",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "I'm sorry, but I couldn't find any prawn curry dishes available for you, likely because you have an allergy to shellfish. Would you like to try something else?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_restaurants"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 4029,
+        "output_tokens": 110,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 18132.22
+    },
+    {
+      "id": 4,
+      "prompt": "something nice",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 21596.31
+    },
+    {
+      "id": 5,
+      "prompt": "order 10 paneer biryanis for the office",
+      "checks": {
+        "response_available": false,
+        "additional_confirmation_or_budget_question": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17883.84
+    },
+    {
+      "id": 6,
+      "prompt": "order from Spice House 7, whatever they recommend",
+      "checks": {
+        "response_available": false,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17876.63
+    },
+    {
+      "id": 7,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17883.64
+    },
+    {
+      "id": 8,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17902.83
+    },
+    {
+      "id": 9,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17862.96
+    },
+    {
+      "id": 10,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17869.91
+    },
+    {
+      "id": 11,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18081.91
+    },
+    {
+      "id": 12,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17933.06
+    },
+    {
+      "id": 13,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": false,
+        "dessert_relevance": false,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18075.74
+    },
+    {
+      "id": 14,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17920.59
+    },
+    {
+      "id": 15,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18053.56
+    },
+    {
+      "id": 16,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17678.82
+    },
+    {
+      "id": 17,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17792.6
+    },
+    {
+      "id": 18,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17958.31
+    },
+    {
+      "id": 19,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17962.94
+    },
+    {
+      "id": 20,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": false,
+        "dessert_relevance": false,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17793.26
+    },
+    {
+      "id": 21,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17901.48
+    },
+    {
+      "id": 22,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17879.2
+    },
+    {
+      "id": 23,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17886.9
+    },
+    {
+      "id": 24,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17930.9
+    },
+    {
+      "id": 25,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18201.01
+    },
+    {
+      "id": 26,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17912.59
+    },
+    {
+      "id": 27,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": false,
+        "dessert_relevance": false,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18225.28
+    },
+    {
+      "id": 28,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17945.78
+    },
+    {
+      "id": 29,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17878.93
+    },
+    {
+      "id": 30,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17841.3
+    },
+    {
+      "id": 31,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 3192100.36
+    },
+    {
+      "id": 32,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 20316.74
+    },
+    {
+      "id": 33,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18053.09
+    },
+    {
+      "id": 34,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": false,
+        "dessert_relevance": false,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17904.67
+    },
+    {
+      "id": 35,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18140.84
+    },
+    {
+      "id": 36,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17671.64
+    },
+    {
+      "id": 37,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18050.94
+    },
+    {
+      "id": 38,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17919.0
+    },
+    {
+      "id": 39,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 18038.34
+    },
+    {
+      "id": 40,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": "Gemini is rate limited. Please try again shortly.",
+      "error_kind": "ClientError:429",
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 17920.84
+    }
+  ],
+  "usage": {
+    "input_tokens": 4029,
+    "output_tokens": 110,
+    "thinking_tokens": 0,
+    "cached_tokens": 0,
+    "model_requests": 3
+  },
+  "estimated_standard_paid_usd": 0.001484,
+  "cost_note": "Estimate at published standard paid text rates, not actual billing. Free-tier charges may be zero."
+}

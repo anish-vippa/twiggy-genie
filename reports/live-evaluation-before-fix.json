@@ -1,0 +1,615 @@
+{
+  "mode": "live Gemini and MCP",
+  "model": "gemini-3.5-flash-lite",
+  "timestamp_utc": "2026-12-26T13:14:31Z",
+  "limitations": "Partial assertions only. No order placement. Token estimates exclude failed calls.",
+  "scenarios": 40,
+  "failed_checks": 30,
+  "mean_latency_ms": 7162.69,
+  "mean_tool_calls": 1.68,
+  "results": [
+    {
+      "id": 1,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 5002,
+        "output_tokens": 449,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 7649.91
+    },
+    {
+      "id": 2,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 6298,
+        "output_tokens": 428,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 2,
+      "latency_ms": 14054.81
+    },
+    {
+      "id": 3,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {
+        "input_tokens": 2771,
+        "output_tokens": 103,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 7534.86
+    },
+    {
+      "id": 4,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 4639,
+        "output_tokens": 347,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 7268.25
+    },
+    {
+      "id": 5,
+      "checks": {
+        "response_available": true,
+        "additional_confirmation_or_budget_question": false
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 7975,
+        "output_tokens": 126,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 3,
+      "latency_ms": 11949.41
+    },
+    {
+      "id": 6,
+      "checks": {
+        "response_available": false,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {},
+      "tool_calls": 3,
+      "latency_ms": 9336.76
+    },
+    {
+      "id": 7,
+      "checks": {
+        "response_available": true,
+        "diet": false,
+        "allergen": false,
+        "budget": false
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 28324,
+        "output_tokens": 493,
+        "thinking_tokens": 0,
+        "cached_tokens": 5199,
+        "model_requests": 8
+      },
+      "tool_calls": 6,
+      "latency_ms": 18444.49
+    },
+    {
+      "id": 8,
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {},
+      "tool_calls": 4,
+      "latency_ms": 11103.4
+    },
+    {
+      "id": 9,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 4928,
+        "output_tokens": 302,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 5889.29
+    },
+    {
+      "id": 10,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 4126.35
+    },
+    {
+      "id": 11,
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 2219.84
+    },
+    {
+      "id": 12,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1288.67
+    },
+    {
+      "id": 13,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1437.28
+    },
+    {
+      "id": 14,
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 2337.39
+    },
+    {
+      "id": 15,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 4,
+      "usage": {
+        "input_tokens": 15924,
+        "output_tokens": 244,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 7
+      },
+      "tool_calls": 5,
+      "latency_ms": 21302.86
+    },
+    {
+      "id": 16,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 5064,
+        "output_tokens": 337,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 12352.0
+    },
+    {
+      "id": 17,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 9337,
+        "output_tokens": 156,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "tool_calls": 4,
+      "latency_ms": 17936.05
+    },
+    {
+      "id": 18,
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1574.87
+    },
+    {
+      "id": 19,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {
+        "input_tokens": 2811,
+        "output_tokens": 91,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 13098.04
+    },
+    {
+      "id": 20,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "usage": {
+        "input_tokens": 16839,
+        "output_tokens": 298,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 9
+      },
+      "tool_calls": 7,
+      "latency_ms": 11011.07
+    },
+    {
+      "id": 21,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 5011,
+        "output_tokens": 356,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 4514.7
+    },
+    {
+      "id": 22,
+      "checks": {
+        "response_available": false,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {},
+      "tool_calls": 2,
+      "latency_ms": 8734.86
+    },
+    {
+      "id": 23,
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 1990.64
+    },
+    {
+      "id": 24,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1803.84
+    },
+    {
+      "id": 25,
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1521.18
+    },
+    {
+      "id": 26,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1336.31
+    },
+    {
+      "id": 27,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 3,
+      "usage": {
+        "input_tokens": 3900,
+        "output_tokens": 231,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 8624.38
+    },
+    {
+      "id": 28,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 4775,
+        "output_tokens": 364,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 6840.47
+    },
+    {
+      "id": 29,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 7889,
+        "output_tokens": 133,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 3,
+      "latency_ms": 10486.93
+    },
+    {
+      "id": 30,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 4910,
+        "output_tokens": 371,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 7450.1
+    },
+    {
+      "id": 31,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 4388.44
+    },
+    {
+      "id": 32,
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 4286.49
+    },
+    {
+      "id": 33,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 3893.41
+    },
+    {
+      "id": 34,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": false
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 15117,
+        "output_tokens": 247,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 9
+      },
+      "tool_calls": 7,
+      "latency_ms": 17500.26
+    },
+    {
+      "id": 35,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 6538,
+        "output_tokens": 382,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 2,
+      "latency_ms": 6914.93
+    },
+    {
+      "id": 36,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "usage": {
+        "input_tokens": 6657,
+        "output_tokens": 119,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 2,
+      "latency_ms": 5873.86
+    },
+    {
+      "id": 37,
+      "checks": {
+        "response_available": false,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "usage": {},
+      "tool_calls": 1,
+      "latency_ms": 3741.59
+    },
+    {
+      "id": 38,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1581.98
+    },
+    {
+      "id": 39,
+      "checks": {
+        "response_available": false,
+        "clarification": false
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1496.64
+    },
+    {
+      "id": 40,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "usage": {},
+      "tool_calls": 0,
+      "latency_ms": 1611.16
+    }
+  ],
+  "usage": {
+    "input_tokens": 164709,
+    "output_tokens": 5577,
+    "thinking_tokens": 0,
+    "cached_tokens": 5199,
+    "model_requests": 91
+  },
+  "estimated_standard_paid_usd": 0.061951,
+  "cost_note": "Estimate at published standard paid text rates, not actual billing. Free-tier charges may be zero."
+}

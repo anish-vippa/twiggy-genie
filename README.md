@@ -1,66 +1,73 @@
 # Twiggy Genie
 
-A local simulated food-ordering application with a browsable catalogue, conversational search, cart review, simulated orders and tracking. The supplied catalogue retains its original IDs.
+Twiggy Genie is a local simulated food-ordering application. FastAPI serves the HTML, CSS and JavaScript interface and the OpenAPI endpoints. SQLite stores the catalogue, local profile, cart, previews and orders. The official Python MCP SDK runs a separate Streamable HTTP companion. Gemini uses the Google Gen AI Python SDK for conversation and tool selection.
 
-## Status
+## Current scope
 
-This is a working **single-user local build**. It is not ready for public deployment or the complete competition rubric. Signup, login, multi-user isolation, the evaluator token endpoint and authenticated remote MCP are absent. The database is SQLite. Collaborative group ordering is absent. No public repository or deployment has been created.
+The default model is `gemini-3.5-flash-lite`. Genie discovers MCP tools, returns their results to Gemini and streams the final response. The production chat has no local conversational fallback. Without a configured key or MCP companion, it reports that chat is unavailable.
 
-## Run locally
+Conversations are saved in SQLite and can be reopened from Chat history. The latest displayed dishes and recent dialogue are carried into follow-up requests.
 
-Requires Python 3.13 and Node 22 for JavaScript checks. From this directory in PowerShell:
+This remains a single-user local application. Account registration, login, multi-user isolation, the evaluator token endpoint and an authenticated remote MCP service are not implemented. The app is not ready for competition submission or public deployment. Group planning is local to one device. Orders and delivery stages are simulated.
+
+## Windows setup
+
+Install Python 3.13 and use PowerShell from this directory.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m scripts.seed "C:\path\to\1797832421911-twiggy_genie_v1.zip"
+```
+
+Seed once after obtaining the original dataset. The import preserves the supplied IDs and can be repeated. Keep `data/` locally. The dataset and generated database are excluded from Git.
+
+Set `GEMINI_API_KEY` in the process environment before starting. If it is already configured in the Windows user environment, load it into the current PowerShell process with the following command.
+
+```powershell
+$env:GEMINI_API_KEY = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
+$env:GEMINI_MODEL = 'gemini-3.5-flash-lite'
 .\.venv\Scripts\python.exe -m app
 ```
 
-Open http://127.0.0.1:8000. The MCP companion listens at http://127.0.0.1:8001/mcp. Use `python -m app --no-mcp` for the web interface alone. The seed command imports the exact named archive members and can be rerun. Local data is under `data/`.
+If no key is configured, obtain one from [Google AI Studio](https://aistudio.google.com/apikey). Use a secure prompt in the same terminal before launching the app.
 
-The supplied dataset is excluded from version control pending redistribution permission. Supply the original ZIP locally before running the seed command. The archive and extracted records remain separate from the generated SQLite database.
+```powershell
+$key = Read-Host 'Gemini API key' -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+.\.venv\Scripts\python.exe -m app
+```
 
-## Assistant
+Do not paste keys into source files or chat. No billing was enabled by this project. Provider quotas and charges depend on the configured account.
 
-Without a Gemini key the interface uses a deterministic local interpreter. Search and cart changes go through the real MCP companion when launched with `python -m app`. The local interpreter supports a limited set of English and Hinglish phrases. Select dishes and review the cart before confirming a simulated order.
+Set `GEMINI_MIN_INTERVAL_SECONDS` to space model requests within the app process. For example, `$env:GEMINI_MIN_INTERVAL_SECONDS = '4.5'` reduces bursts during evaluation. Daily limits still apply. The app reports daily quota exhaustion and the evaluation runner stops after repeated daily-quota errors.
 
-To opt into Gemini, set `GEMINI_API_KEY` in the process environment before starting the app. Optionally set `GEMINI_MODEL`; the default is `gemini-3.8-flash`. The integration requests a search function call and streams a grounded explanation. Live Gemini operation has not been verified in this workspace because no key was provided. Provider availability, quotas and charges depend on the account. No billing was enabled.
+Open http://127.0.0.1:8000 or http://127.0.0.1:8000/docs. The MCP endpoint is http://127.0.0.1:8001/mcp. `GET /api/health` reports catalogue and configuration status; it does not make a Gemini request. If a port is occupied, choose alternatives with `python -m app --web-port 8002 --mcp-port 8003`. `--no-mcp` starts browsing without chat.
 
-Voice input uses browser speech recognition when available. The browser may send audio to its speech service. Read-aloud uses browser speech synthesis. Weather suggestions make an on-demand request to [Open-Meteo](https://open-meteo.com/) using city-centre coordinates. The free service has usage terms and limits.
+## MCP and orders
+
+The core tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The companion also exposes `update_cart`, `clear_cart` and `list_orders`. Genie uses the companion for catalogue and cart actions. Placement remains in the explicit review flow.
+
+The catalogue supplies 120 restaurants, 3,000 dishes and 40 evaluation intents across six cities. Search applies the local profile's dietary, listed-allergen, city, availability and budget constraints. Food labels are derived separately from the original records. Prices are integer rupees and delivery is free in this simulation. ETAs use preparation time and estimated travel from the city centre.
+
+Orders advance through `PLACED`, `ACCEPTED`, `PREPARING`, `OUT_FOR_DELIVERY` and `DELIVERED` as time elapses. Cancellation is available before dispatch. Listed allergen data cannot establish real-world ingredient or cross-contact safety.
 
 ## Checks
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -p test_genie_limits.py -v
+python -m unittest discover -s tests -p test_lifecycle.py -v
+python -m unittest discover -s tests -p test_conversations.py -v
 python -m ruff check app scripts tests
-node --check web/app.js
+node --check web/ui.js
 node --check web/art.js
 python -m scripts.check_mcp
-python -m scripts.evaluate
-python -m scripts.agent_eval
+python -m scripts.agent_eval --live --delay 2 --output reports/live-evaluation.json
+python -m scripts.check_conversation --live --delay 2
 ```
 
-Run `check_mcp` with the companion running. `agent_eval` starts disposable local services and uses the actual MCP transport. Its default mode uses the local interpreter. `--live` requires a Gemini key and makes provider calls that may incur charges. Use `--id 1` or `--limit 5` for a smaller run. The runner checks a subset of expectations and does not place orders. The separate `evaluate` command checks local filtering only.
+Ruff requires `requirements-dev.txt`. Run `check_mcp` while the companion is running. The live runners start disposable local services and databases. They make Gemini requests that may incur charges. The evaluation checks selected expectations and does not establish a full competition score. See `TEST_REPORT.md` and `RUBRIC.md` for results and gaps.
 
-Install `requirements-dev.txt` to run Ruff.
+## Local containers
 
-The latest recorded local run covered 40 scenarios with zero failed partial checks, averaging 0.85 tool events and 348.27 ms. These are local measurements, not live model success rates. See `reports/agent-checks.json` and `TEST_REPORT.md`.
-
-## MCP tools
-
-The eight core tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The companion also provides `update_cart` and `clear_cart`. Inspect the typed schemas with the official MCP client or MCP Inspector against the local endpoint. `python -m scripts.check_mcp` lists the tools and performs a search.
-
-## Ordering rules
-
-One restaurant per cart. Prices are integer rupees from the catalogue, with zero delivery fees. Saved dietary and listed-allergen preferences apply to cart additions and checkout. Request limits can be reset in the interface. Estimates use Haversine distance from the city centre, 20 km/h travel speed and a five-minute minimum travel time. Multi-item ETA uses the longest preparation time plus the longest travel time. The dataset's open flag controls availability. Opening hours are displayed in catalogue data and are not used to change that flag.
-
-An order requires a preview. A changed cart or profile requires another preview. Orders over ₹2,000 require an additional checkbox. Simulated stages advance with elapsed time. Cancellation is available while confirmed or preparing. All stages and ETAs are estimates. Listed allergens cannot establish cross-contact or ingredient safety.
-
-## Local container
-
-Seed `data/` first, then run `docker compose up --build`. The compose configuration publishes the local web interface on port 8000. Docker execution has not been verified here. This configuration is intended for local use.
-
-## Further reading
-
-See `ARCHITECTURE.md`, `RUBRIC.md`, `DEMO.md`, `DECISIONS.md` and `PROGRESS.md`. SDK references include the [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/run/) and [Google Gen AI SDK](https://googleapis.github.io/python-genai/). Model availability is listed in the [Gemini model documentation](https://ai.google.dev/gemini-api/docs/models).
+After seeding `data/`, `docker compose up --build` starts the local web interface. Container execution remains unverified. Public deployment and the complete competition submission remain outstanding.

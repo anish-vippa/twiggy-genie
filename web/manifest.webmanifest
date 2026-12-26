@@ -1,0 +1,10 @@
+{
+  "name": "Twiggy Genie",
+  "short_name": "Twiggy Genie",
+  "description": "AI Food Concierge",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7ee",
+  "theme_color": "#08271d",
+  "icons": [{"src": "/assets/brand.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

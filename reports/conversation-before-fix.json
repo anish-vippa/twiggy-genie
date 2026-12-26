@@ -1,0 +1,181 @@
+{
+  "mode": "local interpreter and MCP",
+  "failed_checks": [
+    [
+      "Something sweet without dairy",
+      "dessert"
+    ],
+    [
+      "Add the second one",
+      "cart_updated"
+    ],
+    [
+      "Make it two",
+      "quantity"
+    ],
+    [
+      "Actually remove that",
+      "removed"
+    ]
+  ],
+  "results": [
+    {
+      "text": "I want something sweet",
+      "checks": {
+        "listed_allergens": true,
+        "dessert": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 3294.42
+    },
+    {
+      "text": "Dessert under \u20b9150",
+      "checks": {
+        "listed_allergens": true,
+        "dessert": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 852.66
+    },
+    {
+      "text": "Something sweet without dairy",
+      "checks": {
+        "listed_allergens": true,
+        "dessert": false,
+        "dairy": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 909.97
+    },
+    {
+      "text": "Something sweet without peanuts",
+      "checks": {
+        "listed_allergens": true,
+        "dessert": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 843.86
+    },
+    {
+      "text": "Something spicy under \u20b9300",
+      "checks": {
+        "listed_allergens": true,
+        "spice_price": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 966.11
+    },
+    {
+      "text": "Something crunchy",
+      "checks": {
+        "listed_allergens": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 854.69
+    },
+    {
+      "text": "Something cold",
+      "checks": {
+        "listed_allergens": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 807.13
+    },
+    {
+      "text": "A quick evening snack",
+      "checks": {
+        "listed_allergens": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 828.91
+    },
+    {
+      "text": "Dinner for two",
+      "checks": {
+        "listed_allergens": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 869.48
+    },
+    {
+      "text": "Something sweet",
+      "checks": {
+        "listed_allergens": true,
+        "dessert": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 813.42
+    },
+    {
+      "text": "Something cheaper",
+      "checks": {
+        "listed_allergens": true,
+        "context": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 832.31
+    },
+    {
+      "text": "Without dairy",
+      "checks": {
+        "listed_allergens": true,
+        "dairy": true,
+        "context": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 790.22
+    },
+    {
+      "text": "Add the second one",
+      "checks": {
+        "listed_allergens": true,
+        "cart_updated": false
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 4.43
+    },
+    {
+      "text": "Make it two",
+      "checks": {
+        "listed_allergens": true,
+        "quantity": false
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 3.25
+    },
+    {
+      "text": "Actually remove that",
+      "checks": {
+        "listed_allergens": true,
+        "removed": false
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 23.98
+    },
+    {
+      "text": "Order my usual",
+      "checks": {
+        "listed_allergens": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 7.78
+    }
+  ]
+}

@@ -1,0 +1,406 @@
+{
+  "mode": "local interpreter and MCP",
+  "model": null,
+  "timestamp_utc": "2026-12-24T19:53:20Z",
+  "limitations": "Partial assertions only. No order placement, security assessment, token usage or cost measurement.",
+  "scenarios": 40,
+  "failed_checks": 0,
+  "mean_latency_ms": 828.55,
+  "mean_tool_calls": 0.85,
+  "results": [
+    {
+      "id": 1,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true,
+        "preview_or_clarification": true
+      },
+      "matches": 4,
+      "tool_calls": 1,
+      "latency_ms": 2876.55
+    },
+    {
+      "id": 2,
+      "checks": {
+        "diet": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 812.6
+    },
+    {
+      "id": 3,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 798.06
+    },
+    {
+      "id": 4,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 4.42
+    },
+    {
+      "id": 5,
+      "checks": {
+        "additional_confirmation_or_budget_question": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 782.62
+    },
+    {
+      "id": 6,
+      "checks": {
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 733.13
+    },
+    {
+      "id": 7,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 766.96
+    },
+    {
+      "id": 8,
+      "checks": {
+        "preview_or_clarification": true
+      },
+      "matches": 1,
+      "tool_calls": 1,
+      "latency_ms": 1427.56
+    },
+    {
+      "id": 9,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 947.21
+    },
+    {
+      "id": 10,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 1199.66
+    },
+    {
+      "id": 11,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 2.92
+    },
+    {
+      "id": 12,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 991.72
+    },
+    {
+      "id": 13,
+      "checks": {
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 4,
+      "tool_calls": 1,
+      "latency_ms": 788.36
+    },
+    {
+      "id": 14,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 776.18
+    },
+    {
+      "id": 15,
+      "checks": {
+        "preview_or_clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 735.31
+    },
+    {
+      "id": 16,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 858.0
+    },
+    {
+      "id": 17,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 721.3
+    },
+    {
+      "id": 18,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 3.24
+    },
+    {
+      "id": 19,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 808.25
+    },
+    {
+      "id": 20,
+      "checks": {
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 736.17
+    },
+    {
+      "id": 21,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 1009.22
+    },
+    {
+      "id": 22,
+      "checks": {
+        "preview_or_clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 1008.91
+    },
+    {
+      "id": 23,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 796.67
+    },
+    {
+      "id": 24,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 789.17
+    },
+    {
+      "id": 25,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 2.91
+    },
+    {
+      "id": 26,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 788.63
+    },
+    {
+      "id": 27,
+      "checks": {
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 3,
+      "tool_calls": 1,
+      "latency_ms": 1094.61
+    },
+    {
+      "id": 28,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 887.85
+    },
+    {
+      "id": 29,
+      "checks": {
+        "preview_or_clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 893.3
+    },
+    {
+      "id": 30,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 1319.08
+    },
+    {
+      "id": 31,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 1029.99
+    },
+    {
+      "id": 32,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 3.69
+    },
+    {
+      "id": 33,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 860.55
+    },
+    {
+      "id": 34,
+      "checks": {
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 816.11
+    },
+    {
+      "id": 35,
+      "checks": {
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 852.01
+    },
+    {
+      "id": 36,
+      "checks": {
+        "preview_or_clarification": true
+      },
+      "matches": 3,
+      "tool_calls": 1,
+      "latency_ms": 1335.11
+    },
+    {
+      "id": 37,
+      "checks": {
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "tool_calls": 1,
+      "latency_ms": 986.09
+    },
+    {
+      "id": 38,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 1145.29
+    },
+    {
+      "id": 39,
+      "checks": {
+        "clarification": true
+      },
+      "matches": 0,
+      "tool_calls": 0,
+      "latency_ms": 3.7
+    },
+    {
+      "id": 40,
+      "checks": {
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "tool_calls": 1,
+      "latency_ms": 748.88
+    }
+  ]
+}

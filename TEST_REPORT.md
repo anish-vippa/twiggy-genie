@@ -1,22 +1,38 @@
-# Test report
+# Verification report
 
-## Verified locally
+## Status
 
-- 17 Python unit and commerce tests passed.
-- Ruff checks passed.
-- JavaScript syntax checks passed for both scripts.
-- Official MCP client listed the eight core tools and called search over Streamable HTTP.
-- Browser checks reached a preview, placed a simulated order and cancelled it.
-- The local interpreter and MCP evaluation ran 40 scenarios with zero failed partial assertions. Mean latency was 348.27 ms and mean tool events were 0.85.
+The application runs locally with FastAPI, SQLite, the Google Gen AI SDK and the official MCP SDK. Genie uses `gemini-3.5-flash-lite` by default. Real Gemini responses and local Streamable HTTP MCP calls were observed. The application remains single-user and is not ready for competition submission or public deployment.
 
-The evaluation did not use Gemini. No model token or cost measurements are available. The checks do not establish full task success or cover all competition expectations.
+## Live evaluation
 
-## Observed failure and correction
+The supplied 40 intents were exercised in several runs. Results vary with the model and provider availability. The reports contain selected assertions, not an official competition score.
 
-The first local run reported missing previews for intents 15 and 29. Both requested chicken biryani in cities with no matching catalogue dishes. The runner incorrectly required a preview even when no order could be made. The search was also updated to match multiword dish requests against dish names, avoiding unrelated restaurant-name matches. The assistant now asks about alternatives when no match exists, and the check accepts an explicit clarification in that case. The subsequent local run had zero failed partial checks.
+| Run | Partial checks | Notes |
+| --- | --- | --- |
+| `reports/live-evaluation-before-fix.json` | 17/40 scenarios passed | Earlier implementation. 20 responses were unavailable. |
+| `reports/live-evaluation-iteration.json` | 37/40 passed | 0 failed of 49 recorded diet, allergen and budget checks. Mean 15.72 s and 1.41 MCP tool calls. Scenario 4 did not ask a question, 8 encountered a local HTTP error, and 12 returned a runtime error. |
+| `reports/live-evaluation.json` | 1/40 passed | The subsequent run encountered HTTP 429 in 39 scenarios. It does not establish the updated implementation's success rate. |
 
-The original report is `reports/agent-checks-before-query-fix.json`. The later report is `reports/agent-checks.json`.
+The provider reported a free-tier daily limit of 500 requests per project and model. At the time of the quota check, its retry delay was 50,364 seconds. No paid billing was enabled. The latest run's zero recorded constraint failures are largely empty-result checks and provide no evidence of zero violations.
 
-## Not verified
+The iteration run recorded 149 successful model requests, 255,674 input tokens and 4,266 output tokens. The estimated standard paid text cost was US$0.087367, excluding failed calls. The estimate uses [Google's published model pricing](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing) and is not a billing statement. Actual charges are unknown.
 
-Live Gemini calls, actual provider costs, public endpoints, Docker execution, full browser automation, multi-user flows and the complete competition rubric.
+Changes after the iteration included explicit spice and delivery limits, quantity-aware searches, bounded retries for transient failures and separate reporting for daily quota exhaustion. The full live evaluation of these changes remains blocked by quota. The evaluation runner now stops after repeated daily-quota errors.
+
+## Live conversations
+
+`reports/live-conversations.json` records 22 turns and four failed partial checks. Two spicy prompts included dishes below the chosen spice threshold, one Telugu-English request encountered a read error, and a cart-removal turn encountered HTTP 429. The spice filtering and transient retry handling were updated afterward. These changes still need a fresh live run.
+
+An observed conversation in that report selected Gulab Jamun after the user said “Add the second one.” “Make it two” updated the cart to ₹296, and “Order it” returned a preview awaiting confirmation. A separate follow-up found no cheaper dairy-free sweet under the active constraints and asked for clarification. These are actual recorded responses and tool results.
+
+## Local verification
+
+- The official MCP client listed 11 tools and performed a search returning three dishes.
+- The browser was used to add a dish in Explore, review and place a simulated order, view its status and cancel it.
+- A disposable local database was checked across a restart for order and conversation persistence.
+- Targeted tests cover explicit limits, simulated order stages and conversation persistence. Ruff, Python compilation and JavaScript syntax checks passed.
+
+## Remaining work
+
+Repeat the live evaluation and conversation checks after the provider quota resets. The local checks cannot establish complete recommendation relevance or the 95% task-success target. Account registration and login, multi-user operation, the evaluator endpoint, remote MCP, public deployment and submission verification remain incomplete. See `RUBRIC.md` for the requirement mapping.

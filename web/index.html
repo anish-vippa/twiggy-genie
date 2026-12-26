@@ -2,88 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Twiggy Genie | Food discovery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#08271d">
+  <meta name="application-name" content="Twiggy Genie">
+  <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
+  <link rel="manifest" href="/assets/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/layout.css">
+  <title>Twiggy Genie · AI Food Concierge</title>
 </head>
-<body>
-  <header class="topbar">
-    <div class="nav-inner">
-      <a class="brand" href="/" aria-label="Twiggy Genie home">
-        <span class="brand-mark" id="brand-mark"></span><span>Twiggy <b>Genie</b></span>
+<body class="chat-mode">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="side-brand" href="/" aria-label="Twiggy Genie home">
+        <img src="/assets/brand-dark.svg" alt=""><span><b>Twiggy Genie</b><small>AI Food Concierge</small></span>
       </a>
-      <nav aria-label="Main navigation">
-        <button class="nav-link active" data-nav="discover">Discover</button>
-        <button class="nav-link" data-nav="orders">Orders</button>
-        <button class="nav-link" data-nav="profile">Preferences</button>
+      <button class="profile-card" id="side-profile"><span class="avatar" id="avatar">G</span><span><b id="profile-name">Guest</b><small id="profile-city">Bengaluru</small></span><span class="chev">⌄</span></button>
+      <nav class="side-nav" aria-label="Navigation">
+        <button class="side-link current" data-side="home"><i data-icon="home"></i>Home</button>
+        <button class="side-link" data-side="popular"><i data-icon="trending"></i>Popular picks</button>
+        <button class="side-link" data-side="recent"><i data-icon="clock"></i>Recently ordered</button>
+        <button class="side-link" data-side="favorites"><i data-icon="heart"></i>Favourites</button>
+        <button class="side-link" data-side="orders"><i data-icon="bag"></i>My orders</button>
+        <button class="side-link" data-side="conversations"><i data-icon="clock"></i>Chat history</button>
+        <button class="side-link" data-side="group"><i data-icon="users"></i>Group planning</button>
       </nav>
-      <div class="nav-actions">
-        <button class="location" id="location"></button>
-        <button class="cart-button" id="open-cart"></button>
+      <div class="side-section">
+        <div class="side-label">Your preferences</div>
+        <button class="pref-line" id="pref-diet"></button>
+        <button class="pref-line" id="pref-allergy"></button>
+        <button class="pref-line" id="pref-budget"></button>
       </div>
-    </div>
-  </header>
-  <main class="page">
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow hero-badge"><span class="pulse"></span> SIMULATED FOOD DELIVERY</div>
-        <h1>Find your next<br><em>great meal.</em></h1>
-        <p>Explore local favourites or let Genie find a dish that fits your taste.</p>
-        <button class="hero-action" id="ask-genie">Ask Genie <span>↗</span></button>
+      <div class="side-bottom">
+        <button class="side-link" id="settings"><i data-icon="settings"></i>Settings</button>
+        <button class="side-link" id="help"><i data-icon="help"></i>Help &amp; support</button>
       </div>
-      <div class="hero-art" aria-hidden="true" id="hero-art"></div>
-    </section>
-    <div class="workspace">
-      <section class="discovery" aria-labelledby="discover-title">
-        <div class="section-heading">
-          <div><div class="eyebrow overline">THE CATALOGUE</div><h2 id="discover-title">Explore dishes</h2></div>
-          <span class="result-count" id="result-count"></span>
+    </aside>
+    <main class="main-area">
+      <header class="main-header">
+        <button class="menu-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+        <a class="mobile-brand" href="/"><img src="/assets/brand.svg" alt="">Twiggy Genie</a>
+        <div class="mode-toggle" aria-label="Choose experience">
+          <button class="mode-active" data-mode="chat"><i data-icon="sparkle"></i>Chat with Genie</button>
+          <button data-mode="explore"><i data-icon="grid"></i>Explore</button>
         </div>
-        <div class="filters" aria-label="Dish filters">
-          <button class="filter selected" data-filter="all">All dishes</button>
-          <button class="filter" data-filter="spicy">Spicy</button>
-          <button class="filter" data-filter="jain">Jain-friendly</button>
-          <button class="filter" data-filter="budget">Under ₹300</button>
-        </div>
-        <div class="search-row">
-          <label class="search-box"><span id="search-icon"></span><input id="search" placeholder="Search dishes or cuisines" aria-label="Search dishes or cuisines"></label>
-          <button id="restaurants-btn" class="outline-btn">Restaurants</button>
-        </div>
-        <div id="request-limits" class="request-limits" hidden></div>
-        <div class="dish-grid" id="dish-grid" aria-live="polite"></div>
-        <button class="load-more" id="load-more">Show more dishes</button>
-      </section>
-      <aside class="genie-panel" aria-label="Genie assistant">
-        <div class="genie-header">
-          <div class="genie-icon" id="genie-icon"></div>
-          <div><h2>Genie assistant</h2><div class="online"><span></span> Ready to help</div></div>
-        </div>
-        <div class="chat-scroll" id="chat-scroll" aria-live="polite">
-          <div class="chat-date">TODAY</div>
-          <div class="bubble assistant-bubble">Hi! I’m Genie. Tell me what you’re craving and I’ll look for dishes that fit your preferences.</div>
-          <div class="suggest-label">TRY ASKING</div>
-          <div class="suggestions">
-            <button>Spicy food under ₹300</button>
-            <button>Jain-friendly dishes</button>
-            <button>Something within 30 minutes</button>
-            <button id="time-suggestions">Suggestions for this time</button>
-            <button id="weather-suggestions">Suggest for weather</button>
+        <button class="header-profile" id="header-profile" aria-label="Preferences"><i data-icon="user"></i></button>
+      </header>
+      <section class="chat-view" id="chat-view">
+        <div class="welcome" id="welcome">
+          <div class="mascot" id="mascot"></div>
+          <h1>What are you craving today?</h1>
+          <p>Tell Genie your craving, budget or mood — I’ll find the perfect food for you.</p>
+          <div class="prompt-grid">
+            <button>Something sweet</button><button>Spicy food under ₹300</button><button>Healthy meal</button>
+            <button>Quick bites</button><button>Order my usual</button><button>Surprise me</button>
           </div>
         </div>
-        <form class="chat-form" id="chat-form">
-          <input id="chat-input" placeholder="Ask Genie anything…" autocomplete="off" maxlength="1000" aria-label="Message Genie">
-          <button class="mic-btn" id="mic-btn" type="button" aria-label="Voice input" title="Voice input"></button>
-          <button aria-label="Send message" type="submit" id="send-btn">↑</button>
+        <div class="conversation" id="conversation" hidden>
+          <div class="conversation-head"><span class="mini-mascot" id="mini-mascot"></span><div><b>Genie</b><small>AI Food Concierge</small></div><button class="subtle-btn" id="new-chat">＋ New chat</button></div>
+          <div class="messages" id="chat-scroll" aria-live="polite"></div>
+        </div>
+        <form class="composer" id="chat-form">
+          <button type="button" id="mic-btn" aria-label="Voice input"></button>
+          <input id="chat-input" placeholder="Ask Genie anything... e.g., I want dessert under ₹150" aria-label="Message Genie" maxlength="1000" autocomplete="off">
+          <button type="submit" id="send-btn" aria-label="Send message">➤</button>
         </form>
-        <label class="voice-option"><input type="checkbox" id="speak-replies"> Read replies aloud</label>
-        <div class="chat-note" id="chat-note">Local assistant · simulated orders</div>
-      </aside>
-    </div>
-    <footer> T W I G G Y &nbsp; G E N I E <span>·</span> A simulated ordering experience</footer>
-  </main>
+        <div class="mode-note" id="mode-note"></div>
+        <section class="home-recs" id="home-recs">
+          <div class="section-head"><div><h2>✦ For You Today</h2><p>Based on your taste, budget and recent orders.</p></div><button class="text-btn" data-mode="explore">View more →</button></div>
+          <div class="recommend-grid" id="home-grid"></div>
+        </section>
+      </section>
+      <section class="explore-view" id="explore-view" hidden>
+        <div class="explore-location"><div><span class="overline">DELIVERING TO</span><h2 id="explore-city"></h2></div><button class="subtle-btn" id="change-city">Change location</button></div>
+        <div class="search-row"><label class="search-box"><span id="search-icon"></span><input id="search" placeholder="Search dishes or cuisines" aria-label="Search dishes or cuisines"></label><button class="outline-btn" id="restaurants-btn">Restaurants</button></div>
+        <div class="filters"><button class="filter selected" data-filter="all">All dishes</button><button class="filter" data-filter="spicy">Spicy</button><button class="filter" data-filter="jain">Jain-friendly</button><button class="filter" data-filter="budget">Under ₹300</button></div>
+        <div id="explore-sections"></div>
+        <div class="section-head"><div><h2>Explore all dishes</h2><p id="result-count"></p></div></div>
+        <div class="recommend-grid" id="dish-grid"></div><button class="load-more" id="load-more">Show more dishes</button>
+      </section>
+    </main>
+    <aside class="cart-panel" id="cart-panel" aria-label="Your cart">
+      <div class="cart-title"><i data-icon="cart"></i><h2>Your Cart</h2><span id="side-count">0 items</span><button id="close-cart" aria-label="Close cart">×</button></div>
+      <div class="cart-scroll" id="cart-items"></div>
+      <div class="cart-footer" id="cart-footer"></div>
+    </aside>
+  </div>
+  <button class="bottom-cart" id="open-cart">Cart <span id="bottom-count">0</span> · Review →</button>
+  <div class="scrim" id="scrim"></div>
   <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>
   <div id="toast" role="status"></div>
-  <script src="/assets/art.js"></script>
-  <script src="/assets/app.js"></script>
+  <script src="/assets/art.js"></script><script src="/assets/ui.js"></script>
 </body>
 </html>

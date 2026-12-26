@@ -1,0 +1,1184 @@
+{
+  "mode": "live Gemini and MCP",
+  "model": "gemini-3.5-flash-lite",
+  "failed_partial_checks": 4,
+  "results": [
+    {
+      "group": "fresh",
+      "prompt": "Hey Genie, how are you?",
+      "message": "Hello! I'm doing great, thank you. What kind of food are you in the mood for today?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [],
+      "tools": [],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 2151,
+        "output_tokens": 46,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 2
+      },
+      "latency_ms": 7429.78
+    },
+    {
+      "group": "fresh",
+      "prompt": "I want something sweet.",
+      "message": "Here are a few sweet options for you.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "dessert_results": true
+      },
+      "dishes": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "category": "dessert",
+            "diet": "veg",
+            "city": "Bengaluru",
+            "max_price": 500
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D0769",
+            "D0169",
+            "D0751",
+            "D0773",
+            "D1956",
+            "D2566",
+            "D0757",
+            "D0768"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 7860,
+        "output_tokens": 109,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "latency_ms": 17447.98
+    },
+    {
+      "group": "fresh",
+      "prompt": "I'm hungry but don't know what to eat.",
+      "message": "Hey Evaluation! What kind of food are you in the mood for today?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [],
+      "tools": [],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 2163,
+        "output_tokens": 27,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 2
+      },
+      "latency_ms": 6696.0
+    },
+    {
+      "group": "fresh",
+      "prompt": "Suggest something spicy under ₹300.",
+      "message": "I found some spicy vegetarian options under ₹300 for you.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "spice": false
+      },
+      "dishes": [
+        {
+          "id": "D1511",
+          "name": "Pav Bhaji (Large)",
+          "price": 114
+        },
+        {
+          "id": "D1216",
+          "name": "Kadai Paneer (Combo)",
+          "price": 184
+        },
+        {
+          "id": "D1066",
+          "name": "Chole Bhature (Combo)",
+          "price": 286
+        },
+        {
+          "id": "D1054",
+          "name": "Dal Makhani",
+          "price": 286
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "diet": "veg",
+            "max_price": 300,
+            "min_spice": 1,
+            "query": "spicy"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "max_price": 300,
+            "diet": "veg",
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D1066",
+            "D1054",
+            "D0769",
+            "D1511",
+            "D1216",
+            "D2118",
+            "D0169",
+            "D2716"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 11603,
+        "output_tokens": 151,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "latency_ms": 20743.88
+    },
+    {
+      "group": "fresh",
+      "prompt": "I want a light dinner.",
+      "message": "I could not find exact matches for a light dinner, but here are some vegetarian options within your budget. What kind of food would you prefer?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [
+        {
+          "id": "D2106",
+          "name": "Medu Vada",
+          "price": 341
+        },
+        {
+          "id": "D1066",
+          "name": "Chole Bhature (Combo)",
+          "price": 286
+        },
+        {
+          "id": "D1054",
+          "name": "Dal Makhani",
+          "price": 286
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "diet": "veg",
+            "query": "light dinner",
+            "max_price": 500
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "query": "salad",
+            "max_price": 500,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "max_price": 500,
+            "city": "Bengaluru",
+            "diet": "veg"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D2106",
+            "D1066",
+            "D1054",
+            "D0769",
+            "D1511",
+            "D1060",
+            "D1656",
+            "D0011"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 13278,
+        "output_tokens": 206,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "latency_ms": 26904.44
+    },
+    {
+      "group": "fresh",
+      "prompt": "Something sweet without dairy.",
+      "message": "I couldn't find any dairy-free sweet dishes matching your request in Bengaluru. Would you like to check out some other vegetarian dessert options?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "listed_dairy_excluded": true,
+        "dessert_relevance": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "city": "Bengaluru",
+            "query": "vegan dessert sweet",
+            "exclude": [
+              "dairy"
+            ]
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "query": "vegan dessert",
+            "city": "Bengaluru",
+            "exclude": [
+              "dairy"
+            ]
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "diet": "veg",
+            "query": "vegan sweet",
+            "exclude": [
+              "dairy"
+            ]
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "city": "Bengaluru",
+            "query": "dessert",
+            "exclude": [
+              "dairy"
+            ]
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 9630,
+        "output_tokens": 176,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "latency_ms": 24396.13
+    },
+    {
+      "group": "fresh",
+      "prompt": "Suggest a meal for two under ₹500.",
+      "message": "Here are some options that fit your budget and dietary preferences for two portions.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [
+        {
+          "id": "D2721",
+          "name": "Pani Puri (Special)",
+          "price": 92
+        },
+        {
+          "id": "D2724",
+          "name": "Pav Bhaji (Regular)",
+          "price": 92
+        },
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D0757",
+          "name": "Fruit Custard (Regular)",
+          "price": 124
+        },
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "max_price": 500,
+            "diet": "veg",
+            "affordable": true,
+            "servings": 2,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D2721",
+            "D2720",
+            "D2707",
+            "D2724",
+            "D2714",
+            "D1511",
+            "D0769",
+            "D0757"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 8993,
+        "output_tokens": 134,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "latency_ms": 16282.86
+    },
+    {
+      "group": "fresh",
+      "prompt": "Bhai kuch spicy khana hai.",
+      "message": "Arre, bilkul! Here are some veg options within your budget that have a bit of spice.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "spice": false
+      },
+      "dishes": [
+        {
+          "id": "D2106",
+          "name": "Medu Vada",
+          "price": 341
+        },
+        {
+          "id": "D1066",
+          "name": "Chole Bhature (Combo)",
+          "price": 286
+        },
+        {
+          "id": "D1054",
+          "name": "Dal Makhani",
+          "price": 286
+        },
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D1511",
+          "name": "Pav Bhaji (Large)",
+          "price": 114
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "min_spice": 1,
+            "city": "Bengaluru",
+            "query": "spicy",
+            "diet": "veg"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        },
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "min_spice": 1,
+            "city": "Bengaluru",
+            "diet": "veg"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D2106",
+            "D1066",
+            "D1054",
+            "D0769",
+            "D1511",
+            "D1060",
+            "D1656",
+            "D0011"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 11353,
+        "output_tokens": 157,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "latency_ms": 20824.51
+    },
+    {
+      "group": "fresh",
+      "prompt": "Anna 300 lopala manchi food suggest cheyyi.",
+      "message": "Genie could not complete this request. Please check the Gemini and MCP services and retry.",
+      "checks": {
+        "response": false,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [
+        {
+          "id": "D1066",
+          "name": "Chole Bhature (Combo)",
+          "price": 286
+        },
+        {
+          "id": "D1054",
+          "name": "Dal Makhani",
+          "price": 286
+        },
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D1511",
+          "name": "Pav Bhaji (Large)",
+          "price": 114
+        },
+        {
+          "id": "D1216",
+          "name": "Kadai Paneer (Combo)",
+          "price": 184
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "max_price": 300,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D1066",
+            "D1054",
+            "D0769",
+            "D1511",
+            "D1216",
+            "D2118",
+            "D0169",
+            "D2716"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": "ReadError",
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": null,
+      "latency_ms": 1025039.86
+    },
+    {
+      "group": "followup",
+      "prompt": "I feel like eating something sweet.",
+      "message": "Here are some sweet options for you! Let me know which one you would like to have.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "dessert_results": true
+      },
+      "dishes": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148
+        },
+        {
+          "id": "D0773",
+          "name": "Fruit Custard (Regular)",
+          "price": 156
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "diet": "veg",
+            "max_price": 500,
+            "category": "dessert",
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D0769",
+            "D0169",
+            "D0751",
+            "D0773",
+            "D1956",
+            "D2566",
+            "D0757",
+            "D0768"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 7884,
+        "output_tokens": 117,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "latency_ms": 18107.37
+    },
+    {
+      "group": "followup",
+      "prompt": "Something cheaper.",
+      "message": "I couldn't find any sweet items cheaper than 124 in the catalogue. Would you like to stick with the Rasmalai for 124?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "query": "sweet",
+            "max_price": 123,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4339,
+        "output_tokens": 90,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 12959.69
+    },
+    {
+      "group": "followup",
+      "prompt": "But without dairy.",
+      "message": "I couldn't find any sweet items without dairy under 123 in the catalogue. Would you like to check out some other options or increase your budget?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "listed_dairy_excluded": true,
+        "dessert_relevance": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "query": "sweet",
+            "max_price": 123,
+            "diet": "veg",
+            "exclude": [
+              "dairy"
+            ],
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4180,
+        "output_tokens": 97,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 13900.41
+    },
+    {
+      "group": "followup",
+      "prompt": "Add the second one.",
+      "message": "Which dish would you like to add?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "selected_second_or_clarified": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "view_cart",
+          "arguments": {}
+        },
+        {
+          "event": "tool_result",
+          "name": "view_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 0,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": 0,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4320,
+        "output_tokens": 26,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 14663.86
+    },
+    {
+      "group": "followup",
+      "prompt": "Make it two.",
+      "message": "Which dish would you like to make two?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "quantity_two_or_clarified": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "view_cart",
+          "arguments": {}
+        },
+        {
+          "event": "tool_result",
+          "name": "view_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 0,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": 0,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4362,
+        "output_tokens": 41,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 14147.66
+    },
+    {
+      "group": "followup",
+      "prompt": "Actually, remove that.",
+      "message": "Your cart is currently empty, so there is nothing to remove. Would you like to find something sweet within your budget instead?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "cart_empty": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "view_cart",
+          "arguments": {}
+        },
+        {
+          "event": "tool_result",
+          "name": "view_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 0,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": 0,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4410,
+        "output_tokens": 60,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 16471.42
+    },
+    {
+      "group": "followup",
+      "prompt": "Order it.",
+      "message": "Your cart is currently empty, so there is nothing to order. Would you like to find something sweet to add to your cart first?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "preview_or_empty_question": true
+      },
+      "dishes": [],
+      "tools": [],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 2517,
+        "output_tokens": 47,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 2
+      },
+      "latency_ms": 8206.59
+    },
+    {
+      "group": "followup",
+      "prompt": "Order my usual.",
+      "message": "You haven't placed any orders yet, so I don't have a usual order on file. Would you like to find something sweet to add to your cart?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "list_orders",
+          "arguments": {}
+        },
+        {
+          "event": "tool_result",
+          "name": "list_orders",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4541,
+        "output_tokens": 69,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 12865.89
+    },
+    {
+      "group": "cart",
+      "prompt": "I want something sweet.",
+      "message": "Would you like to try the Rasmalai or the Gulab Jamun?",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "dessert_results": true
+      },
+      "dishes": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_restaurants",
+          "arguments": {
+            "category": "dessert",
+            "city": "Bengaluru",
+            "diet": "veg",
+            "max_price": 500
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_restaurants",
+          "ok": true,
+          "dish_ids": [
+            "D0769",
+            "D0169",
+            "D0751",
+            "D0773",
+            "D1956",
+            "D2566",
+            "D0757",
+            "D0768"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 7860,
+        "output_tokens": 109,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "latency_ms": 15640.65
+    },
+    {
+      "group": "cart",
+      "prompt": "Add the second one.",
+      "message": "Gulab Jamun (Regular) has been added to your cart.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "selected_second_or_clarified": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "add_to_cart",
+          "arguments": {
+            "dish_id": "D0169"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "add_to_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 148,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": 148,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4607,
+        "output_tokens": 50,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 15089.12
+    },
+    {
+      "group": "cart",
+      "prompt": "Make it two.",
+      "message": "Your cart has been updated to two Gulab Jamun (Regular) for 296.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "quantity_two_or_clarified": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "update_cart",
+          "arguments": {
+            "dish_id": "D0169",
+            "quantity": 2
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "update_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 296,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": 296,
+      "preview_returned": false,
+      "usage": {
+        "input_tokens": 4682,
+        "output_tokens": 62,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 14073.53
+    },
+    {
+      "group": "cart",
+      "prompt": "Order it.",
+      "message": "Here is your order preview for 2 Gulab Jamun (Regular) with a total of 296. Please confirm the placement in the app's review flow.",
+      "checks": {
+        "response": true,
+        "listed_peanut_excluded": true,
+        "preview_or_empty_question": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "preview_order",
+          "arguments": {}
+        },
+        {
+          "event": "tool_result",
+          "name": "preview_order",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 296,
+          "order_count": 0
+        }
+      ],
+      "error_kind": null,
+      "cart_total": null,
+      "preview_returned": true,
+      "usage": {
+        "input_tokens": 4811,
+        "output_tokens": 82,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "latency_ms": 11005.73
+    },
+    {
+      "group": "cart",
+      "prompt": "Actually, remove that.",
+      "message": "Gemini is rate limited. Please try again shortly.",
+      "checks": {
+        "response": false,
+        "listed_peanut_excluded": true,
+        "cart_empty": true
+      },
+      "dishes": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "update_cart",
+          "arguments": {
+            "quantity": 0,
+            "dish_id": "D0169"
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "update_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 0,
+          "order_count": 0
+        }
+      ],
+      "error_kind": "ClientError:429",
+      "cart_total": 0,
+      "preview_returned": false,
+      "usage": null,
+      "latency_ms": 6194.72
+    }
+  ]
+}

@@ -1,0 +1,800 @@
+{
+  "mode": "live Gemini and MCP",
+  "model": "gemini-3.5-flash-lite",
+  "timestamp_utc": "2026-12-26T13:41:13Z",
+  "limitations": "Partial assertions only. No order placement. Token estimates exclude failed calls.",
+  "scenarios": 40,
+  "failed_checks": 3,
+  "mean_latency_ms": 15720.84,
+  "mean_tool_calls": 1.41,
+  "results": [
+    {
+      "id": 1,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true,
+        "preview_or_clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3865,
+        "output_tokens": 133,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 13535.3
+    },
+    {
+      "id": 2,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "preview_or_clarification": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10697,
+        "output_tokens": 143,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 2,
+      "latency_ms": 22410.11
+    },
+    {
+      "id": 3,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3736,
+        "output_tokens": 79,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 13906.92
+    },
+    {
+      "id": 4,
+      "checks": {
+        "response_available": true,
+        "clarification": false
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9229,
+        "output_tokens": 127,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15259.03
+    },
+    {
+      "id": 5,
+      "checks": {
+        "response_available": true,
+        "additional_confirmation_or_budget_question": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3804,
+        "output_tokens": 114,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 16516.67
+    },
+    {
+      "id": 6,
+      "checks": {
+        "response_available": true,
+        "allergen": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9862,
+        "output_tokens": 102,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 3,
+      "latency_ms": 20572.08
+    },
+    {
+      "id": 7,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3801,
+        "output_tokens": 111,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 14730.49
+    },
+    {
+      "id": 8,
+      "error": "HTTPError"
+    },
+    {
+      "id": 9,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 8870,
+        "output_tokens": 134,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 17658.59
+    },
+    {
+      "id": 10,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3790,
+        "output_tokens": 105,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11323.52
+    },
+    {
+      "id": 11,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3747,
+        "output_tokens": 27,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 14522.33
+    },
+    {
+      "id": 12,
+      "checks": {
+        "response_available": false,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": "Genie could not complete this request. Please check the Gemini and MCP services and retry.",
+      "error_kind": "RuntimeError",
+      "usage": {
+        "input_tokens": 3771,
+        "output_tokens": 105,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 10501.24
+    },
+    {
+      "id": 13,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 3,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 7375,
+        "output_tokens": 112,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 16541.9
+    },
+    {
+      "id": 14,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 2,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 12803,
+        "output_tokens": 190,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "tool_calls": 3,
+      "latency_ms": 25047.23
+    },
+    {
+      "id": 15,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 1,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 11666,
+        "output_tokens": 204,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "tool_calls": 3,
+      "latency_ms": 24975.33
+    },
+    {
+      "id": 16,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9056,
+        "output_tokens": 110,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 16131.31
+    },
+    {
+      "id": 17,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3790,
+        "output_tokens": 107,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11453.22
+    },
+    {
+      "id": 18,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3747,
+        "output_tokens": 27,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 12334.21
+    },
+    {
+      "id": 19,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3764,
+        "output_tokens": 102,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11065.18
+    },
+    {
+      "id": 20,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 7395,
+        "output_tokens": 151,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 3,
+      "latency_ms": 20065.28
+    },
+    {
+      "id": 21,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 3,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10763,
+        "output_tokens": 140,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 2,
+      "latency_ms": 20547.31
+    },
+    {
+      "id": 22,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 1,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 6333,
+        "output_tokens": 99,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 16778.16
+    },
+    {
+      "id": 23,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9116,
+        "output_tokens": 133,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15676.35
+    },
+    {
+      "id": 24,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3774,
+        "output_tokens": 88,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11252.41
+    },
+    {
+      "id": 25,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3750,
+        "output_tokens": 27,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11416.46
+    },
+    {
+      "id": 26,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3759,
+        "output_tokens": 88,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11396.35
+    },
+    {
+      "id": 27,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 3,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 7245,
+        "output_tokens": 98,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15929.13
+    },
+    {
+      "id": 28,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10959,
+        "output_tokens": 182,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 2,
+      "latency_ms": 22229.39
+    },
+    {
+      "id": 29,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 13648,
+        "output_tokens": 214,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 7
+      },
+      "tool_calls": 5,
+      "latency_ms": 29387.23
+    },
+    {
+      "id": 30,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 8843,
+        "output_tokens": 115,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 16008.99
+    },
+    {
+      "id": 31,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3795,
+        "output_tokens": 110,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11060.88
+    },
+    {
+      "id": 32,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3747,
+        "output_tokens": 28,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 12465.75
+    },
+    {
+      "id": 33,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3759,
+        "output_tokens": 91,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 12304.72
+    },
+    {
+      "id": 34,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5568,
+        "output_tokens": 130,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 2,
+      "latency_ms": 15049.97
+    },
+    {
+      "id": 35,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9206,
+        "output_tokens": 136,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 16610.36
+    },
+    {
+      "id": 36,
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "matches": 1,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 6444,
+        "output_tokens": 91,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15547.54
+    },
+    {
+      "id": 37,
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "matches": 5,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 8925,
+        "output_tokens": 113,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15834.87
+    },
+    {
+      "id": 38,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3766,
+        "output_tokens": 85,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 12377.13
+    },
+    {
+      "id": 39,
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3747,
+        "output_tokens": 28,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11252.07
+    },
+    {
+      "id": 40,
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "matches": 0,
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 3759,
+        "output_tokens": 87,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 11437.93
+    }
+  ],
+  "usage": {
+    "input_tokens": 255674,
+    "output_tokens": 4266,
+    "thinking_tokens": 0,
+    "cached_tokens": 0,
+    "model_requests": 149
+  },
+  "estimated_standard_paid_usd": 0.087367,
+  "cost_note": "Estimate at published standard paid text rates, not actual billing. Free-tier charges may be zero."
+}
