@@ -3,8 +3,8 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from .catalogue import connect, menu, search, seed
-from .commerce import cancel, change_cart, order_details, place, preview
+from .catalogue import compatible, connect, menu, profile, search, seed
+from .commerce import cancel, change_cart, order_details, orders, place, preview
 from .commerce import clear_cart as clear_cart_impl
 from .commerce import view_cart as view_cart_impl
 
@@ -17,28 +17,43 @@ def search_restaurants(city: str | None = None, cuisine: str | None = None,
                        diet: str | None = None, exclude: list[str] | None = None,
                        max_price: int | None = None, max_eta: int | None = None,
                        min_spice: int | None = None, max_spice: int | None = None, min_rating: float | None = None,
-                       query: str | None = None, limit: int = 20) -> dict:
+                       query: str | None = None, category: str | None = None,
+                       quick: bool = False, affordable: bool = False, limit: int = 20, servings: int = 1) -> dict:
     """Find open restaurants with matching dishes in the local profile's city."""
     f = {k: v for k, v in locals().items() if v is not None}
+    servings = max(1, min(servings, 20))
+    if servings > 1:
+        f["max_price"] = min(f.get("max_price", profile()["budget"]), profile()["budget"]) // servings
     dishes = search(f)
     restaurants = {}
     for d in dishes:
         restaurants.setdefault(d["restaurant_id"], {
             "id": d["restaurant_id"], "name": d["restaurant"], "city": d["city"],
             "cuisine": d["cuisine"], "rating": d["restaurant_rating"]})
-    return {"restaurants": list(restaurants.values()), "dishes": dishes}
+    return {"restaurants": list(restaurants.values()), "dishes": dishes, "quantity": servings}
 
 
 @mcp.tool()
-def get_menu(restaurant_id: str, limit: int = 30) -> dict:
+def get_menu(restaurant_id: str, limit: int = 30, eligible_only: bool = False,
+             max_price: int | None = None, exclude: list[str] | None = None,
+             max_eta: int | None = None, min_spice: int = 1, max_spice: int = 5) -> dict:
     """Return the catalogue menu for a restaurant."""
-    return {"dishes": menu(restaurant_id, limit)}
+    dishes = menu(restaurant_id, limit)
+    if eligible_only:
+        p = profile()
+        ceiling = min(p["budget"], max_price if max_price is not None else p["budget"])
+        dishes = [d for d in dishes if d["is_open"] and d["city"] == p["city"]
+                  and d["price"] <= ceiling and d["eta"] <= (max_eta if max_eta is not None else 10000)
+                  and min_spice <= d["spice_level"] <= max_spice
+                  and compatible(d, p, exclude or [])]
+    return {"dishes": dishes}
 
 
 @mcp.tool()
-def add_to_cart(dish_id: str, quantity: int = 1) -> dict:
+def add_to_cart(dish_id: str, quantity: int = 1, max_total: int | None = None,
+                exclude: list[str] | None = None) -> dict:
     """Add an eligible dish to the local cart."""
-    return change_cart(dish_id, quantity)
+    return change_cart(dish_id, quantity, max_total=max_total, exclude=exclude)
 
 
 @mcp.tool()
@@ -48,9 +63,10 @@ def view_cart() -> dict:
 
 
 @mcp.tool()
-def update_cart(dish_id: str, quantity: int) -> dict:
+def update_cart(dish_id: str, quantity: int, max_total: int | None = None,
+                exclude: list[str] | None = None) -> dict:
     """Set the quantity of a cart dish, or remove it with zero."""
-    return change_cart(dish_id, quantity, "set")
+    return change_cart(dish_id, quantity, "set", max_total=max_total, exclude=exclude)
 
 
 @mcp.tool()
@@ -76,6 +92,12 @@ def track_order(order_id: str) -> dict:
     """Read the status of a simulated order."""
     with connect() as db:
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
+
+
+@mcp.tool()
+def list_orders() -> dict:
+    """List recent orders and their dish IDs for history and usual-order requests."""
+    return {"orders": orders()[:10]}
 
 
 @mcp.tool()

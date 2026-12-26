@@ -41,7 +41,7 @@ def request_rules():
 
 def set_request_rules(filters):
     rules = {k: v for k, v in filters.items()
-             if k in ("max_price", "max_eta", "diet", "exclude", "min_spice")}
+             if k in ("max_price", "max_eta", "diet", "exclude", "min_spice", "max_spice")}
     with connect() as db:
         db.execute("INSERT OR REPLACE INTO settings VALUES (2,?)", (json.dumps(rules),))
 
@@ -58,6 +58,8 @@ def validate_request(c, p):
             raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "A dish conflicts with the current request.")
         if d["spice_level"] < rules.get("min_spice", 1):
             raise RuleError("REQUEST_CONFLICT", "A dish does not match the requested spice level.")
+        if d["spice_level"] > rules.get("max_spice", 5):
+            raise RuleError("REQUEST_CONFLICT", "A dish exceeds the requested spice level.")
     if c["total"] > rules.get("max_price", p["budget"]):
         raise RuleError("BUDGET_EXCEEDED", "The cart exceeds the requested budget.")
     if c["eta"] > rules.get("max_eta", 10000):
@@ -88,7 +90,7 @@ def validate(d, p):
         raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "This dish conflicts with your dietary preferences or allergens.")
 
 
-def change_cart(dish_id, quantity, mode="add"):
+def change_cart(dish_id, quantity, mode="add", max_total=None, exclude=None):
     p = profile()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -110,6 +112,10 @@ def change_cart(dish_id, quantity, mode="add"):
             updated = cart(db, p)
             if not updated["within_budget"]:
                 raise RuleError("BUDGET_EXCEEDED", "The cart exceeds your saved budget.")
+            if max_total is not None and updated["total"] > max_total:
+                raise RuleError("BUDGET_EXCEEDED", "The cart exceeds the requested budget.")
+            if exclude and any(not compatible(item, p, exclude) for item in updated["items"]):
+                raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "The cart conflicts with the requested exclusions.")
             validate_request(updated, p)
         return cart(db, p)
 
@@ -164,13 +170,14 @@ def place(confirmation_id, additional_confirmation=False):
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (ident,)).fetchone())
 
 
-STAGES = [(0, "Confirmed"), (60, "Preparing"), (180, "On the way"), (600, "Delivered")]
+STAGES = [(0, "PLACED"), (30, "ACCEPTED"), (60, "PREPARING"),
+          (180, "OUT_FOR_DELIVERY"), (600, "DELIVERED")]
 
 
 def order_details(row):
     if not row:
         raise RuleError("ORDER_NOT_FOUND", "Order not found.")
-    elapsed = time.time() - row["created"]
+    elapsed = max(0, time.time() - row["created"])
     stage = "Cancelled" if row["cancelled"] else next(label for t, label in reversed(STAGES) if elapsed >= t)
     return {"id": row["id"], "created": row["created"], "status": stage,
             "timeline": [label for t, label in STAGES if elapsed >= t] if not row["cancelled"] else ["Cancelled"],
@@ -187,7 +194,7 @@ def cancel(order_id):
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
         order = order_details(row)
-        if order["status"] not in ("Confirmed", "Preparing"):
+        if order["status"] not in ("PLACED", "ACCEPTED", "PREPARING"):
             raise RuleError("CANCELLATION_CLOSED", "This order can no longer be cancelled.")
         db.execute("UPDATE orders SET cancelled=1 WHERE id=?", (order_id,))
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())

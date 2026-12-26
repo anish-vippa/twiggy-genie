@@ -1,14 +1,21 @@
-import json
-import os
+import random
 import re
 
 from .catalogue import ALIASES, CITIES, search
 from .commerce import change_cart, clear_cart
+from .semantics import craving
 
 
 def interpret(text):
     t = text.lower()
     f = {}
+    category = craving(t)
+    if category:
+        f["category"] = category
+    if re.search(r"\b(quick|fast|soon|snack)\b", t):
+        f["quick"] = True
+    if re.search(r"\b(cheap|cheaper|affordable|budget-friendly)\b", t):
+        f["affordable"] = True
     budget = re.search(r"(?:under|below|budget(?: of)?|within|less than)\s*(?:₹|rs\.?\s*)?\s*(\d+)", t)
     if not budget:
         budget = re.search(r"(\d+)\s*ke andar", t)
@@ -21,8 +28,9 @@ def interpret(text):
             f.pop("max_price", None)
     if "spicy" in t or "spice" in t or "tez" in t:
         f["min_spice"] = 4
-    if "mild" in t or "less spicy" in t:
-        f["min_spice"] = 1
+    if any(x in t for x in ("mild", "less spicy", "not spicy", "no spicy")):
+        f.pop("min_spice", None)
+        f["max_spice"] = 2
     if "jain" in t:
         f["diet"] = "jain"
     elif "vegetarian" in t or "veg food" in t:
@@ -30,18 +38,16 @@ def interpret(text):
     excluded = set()
     for match in re.finditer(r"(?:no |without |allergic to |allergy to |free of |bina )([a-z_]+)", t):
         word = match.group(1)
-        excluded.add(ALIASES.get(word, word))
+        if word not in ("spicy", "spice"):
+            excluded.add(ALIASES.get(word, word))
     for word in ("gluten", "dairy", "soy", "peanut", "egg", "shellfish"):
         if word + " free" in t or word + "-free" in t:
             excluded.add(word)
     if excluded:
         f["exclude"] = sorted(excluded)
-    for cuisine in ("South Indian", "North Indian", "Chinese", "Italian", "Biryani", "Dessert"):
+    for cuisine in ("South Indian", "North Indian", "Chinese", "Italian"):
         if cuisine.lower() in t:
-            if cuisine in ("Biryani", "Dessert"):
-                f["query"] = cuisine
-            else:
-                f["cuisine"] = cuisine
+            f["cuisine"] = cuisine
             break
     for city in CITIES:
         if city.lower() in t:
@@ -49,9 +55,22 @@ def interpret(text):
     return f
 
 
-def local_reply(text, last_dish=None, defer_search=False):
+def local_reply(text, last_dish=None, defer_search=False, context=None):
     t = text.strip().lower()
     trace = []
+    context = context or {}
+    ordinal = re.search(r"\b(first|second|third|fourth|fifth|[1-5](?:st|nd|rd|th))\b", t)
+    if t.startswith("add ") and ordinal:
+        index = {"first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4}.get(ordinal[1])
+        if index is None:
+            index = int(ordinal[1][0]) - 1
+        ids = context.get("ids", [])
+        if index >= len(ids):
+            return {"message": "Which dish would you like to add?", "trace": trace}
+        return {"action": "add_to_cart", "arguments": {"dish_id": ids[index], "quantity": 1},
+                "message": "Added the selected dish."}
+    if t in ("order it", "order this", "review order", "preview order"):
+        return {"action": "preview_order", "arguments": {}, "message": "Please review your order."}
     if re.search(r"\b(make it|quantity|two|three)\b", t) and not re.search(r"biryani for|for (two|three)", t):
         if not last_dish:
             return {"message": "Which dish would you like to change? Add a dish first or select one from the cart.", "trace": trace}
@@ -85,7 +104,23 @@ def local_reply(text, last_dish=None, defer_search=False):
     if t in ("something nice", "food", "hungry", "help", "hi", "hello"):
         return {"message": "What sounds good? Tell me a cuisine or dish, and optionally your budget or delivery time.", "trace": trace}
     f = interpret(t)
-    f["limit"] = 6
+    if t == "surprise me":
+        f["category"] = random.choice(("dessert", "snack", "rice", "curry", "salad"))
+    followup = bool(context.get("filters")) and (
+        t.startswith(("something cheaper", "cheaper", "less expensive", "without ", "no ", "actually", "under ", "less spicy", "something less spicy")))
+    if followup:
+        old = context["filters"]
+        f = {**old, **f}
+        if "max_spice" in f:
+            f.pop("min_spice", None)
+        if "exclude" in old:
+            f["exclude"] = sorted(set(old["exclude"]) | set(f.get("exclude", [])))
+        if "cheaper" in t or "less expensive" in t:
+            prices = context.get("prices", [])
+            if prices:
+                f["max_price"] = max(1, min(prices) - 1)
+            f["affordable"] = True
+    f["limit"] = 5
     # A dietary request can narrow the saved profile, and never broadens it.
     phrases = ("paneer biryani", "chicken biryani", "egg fried rice", "prawn curry",
                "chicken", "prawn", "paneer", "biryani", "dosa", "idli", "samosa",
@@ -104,47 +139,3 @@ def local_reply(text, last_dish=None, defer_search=False):
         return {"message": "I couldn't find a match with these preferences and restrictions. Try a different dish or adjust your budget.", "trace": trace}
     return {"message": "Here are dishes matching your request and saved preferences. Choose one to add it to your cart.",
             "items": items, "trace": trace}
-
-
-def gemini_plan(text):
-    """Use a Gemini function call to propose search filters."""
-    from google import genai
-    from google.genai import types
-
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    properties = {
-        "query": {"type": "STRING"}, "cuisine": {"type": "STRING"},
-        "max_price": {"type": "INTEGER"}, "max_eta": {"type": "INTEGER"},
-        "min_spice": {"type": "INTEGER"}, "diet": {"type": "STRING", "enum": ["veg", "jain", "eggetarian", "nonveg"]},
-        "exclude": {"type": "ARRAY", "items": {"type": "STRING"}},
-    }
-    declaration = types.FunctionDeclaration(
-        name="search_restaurants", description="Find dishes matching the user's food request.",
-        parameters={"type": "OBJECT", "properties": properties})
-    result = client.models.generate_content(
-        model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
-        contents="Call search_restaurants with filters for this food request: " + text,
-        config=types.GenerateContentConfig(
-            tools=[types.Tool(function_declarations=[declaration])],
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
-    for call in result.function_calls or []:
-        if call.name == "search_restaurants":
-            return dict(call.args or {})
-    return {}
-
-
-def gemini_explain_stream(text, items, quantity):
-    """Stream a short explanation grounded in the returned catalogue rows."""
-    from google import genai
-
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    rows = [{k: d[k] for k in ("name", "price", "eta", "veg_type", "allergens", "spice_level")}
-            for d in items]
-    prompt = ("Write a short helpful food recommendation for the request below. "
-              "Use only the supplied catalogue facts. Prices are per serving and ETAs are estimates. "
-              "Ask the user to select a dish. Never claim an order was placed. "
-              f"Request: {text}\nQuantity: {quantity}\nMatches: {json.dumps(rows)}")
-    for chunk in client.models.generate_content_stream(
-            model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"), contents=prompt):
-        if chunk.text:
-            yield chunk.text

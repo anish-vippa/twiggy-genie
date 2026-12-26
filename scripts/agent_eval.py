@@ -5,6 +5,7 @@ Use --live to enable the configured Gemini provider. No order is placed.
 import argparse
 import json
 import os
+import re
 import shutil
 import socket
 import statistics
@@ -36,7 +37,12 @@ def request(base, path, method="GET", body=None, raw=False):
 def check(intent, reply, preview):
     expected = intent["expect"]
     items = reply.get("items", [])
-    checks = {}
+    checks = {"response_available": not reply.get("error", False)}
+    text = intent["text"].lower()
+    if re.search(r"\bdesserts?\b", text):
+        checks["dessert_relevance"] = bool(items) and all("dessert" in d["categories"] for d in items)
+    if re.search(r"\bspicy\b", text):
+        checks["spice_relevance"] = bool(items) and all(d["spice_level"] >= 3 for d in items)
     diet = intent["profile"]["diet"]
     if expected.get("diet_ok"):
         checks["diet"] = all(
@@ -65,10 +71,13 @@ def main():
     parser.add_argument("--live", action="store_true", help="Use Gemini; requires GEMINI_API_KEY and may incur API charges")
     parser.add_argument("--id", type=int)
     parser.add_argument("--limit", type=int, default=40)
+    parser.add_argument("--delay", type=float, default=0, help="Seconds between scenarios")
     parser.add_argument("--output", default="reports/agent-checks.json")
     args = parser.parse_args()
     if args.live and not os.getenv("GEMINI_API_KEY"):
         parser.error("--live requires GEMINI_API_KEY")
+    if not args.live:
+        parser.error("The production assistant requires Gemini. Use --live with GEMINI_API_KEY.")
     intents = json.loads((ROOT / "data/intents.json").read_text(encoding="utf-8-sig"))
     if args.id is not None:
         intents = [i for i in intents if i["id"] == args.id]
@@ -105,6 +114,7 @@ def main():
                     time.sleep(0.2)
             else:
                 raise RuntimeError("Evaluation services did not start")
+            daily_failures = 0
             for intent in intents:
                 p = {"name": "Evaluation", "budget": 500, "language": "English", **intent["profile"]}
                 request(base, "/api/cart", "DELETE")
@@ -120,11 +130,33 @@ def main():
                         request(base, "/api/cart", "POST", {"dish_id": d["id"], "quantity": reply.get("quantity", 1)})
                         preview = request(base, "/api/preview", "POST")
                     checks = check(intent, reply, preview)
-                    rows.append({"id": intent["id"], "checks": checks, "matches": len(reply.get("items", [])),
+                    rows.append({"id": intent["id"], "prompt": intent["text"], "checks": checks,
+                                 "message": reply.get("message"),
+                                 "dishes": [{k: d[k] for k in ("id", "name", "price", "categories")}
+                                            for d in reply.get("items", [])],
+                                 "quantity": reply.get("quantity", 1), "matches": len(reply.get("items", [])),
+                                 "tools": [e["name"] for e in events if e["event"] == "tool"],
+                                 "error_message": reply.get("message") if reply.get("error") else None,
+                                 "error_kind": reply.get("error_kind"),
+                                 "usage": reply.get("usage", {}),
                                  "tool_calls": sum(e["event"] == "tool" for e in events),
                                  "latency_ms": round((time.perf_counter() - start) * 1000, 2)})
                 except (HTTPError, URLError, ValueError, StopIteration) as exc:
-                    rows.append({"id": intent["id"], "error": type(exc).__name__})
+                    row = {"id": intent["id"], "prompt": intent["text"], "error": type(exc).__name__}
+                    if isinstance(exc, HTTPError):
+                        row["status"] = exc.code
+                        try:
+                            row["detail"] = json.loads(exc.read().decode()).get("message")
+                        except (ValueError, UnicodeError):
+                            pass
+                    rows.append(row)
+                print(f"Completed scenario {intent['id']} ({len(rows)}/{len(intents)})", flush=True)
+                daily_failures = daily_failures + 1 if rows[-1].get("error_kind") == "daily_quota_exhausted" else 0
+                if daily_failures >= 3:
+                    print("Stopping after repeated daily quota errors.", flush=True)
+                    break
+                if args.delay:
+                    time.sleep(max(0, args.delay))
         finally:
             for child in reversed(children):
                 child.terminate()
@@ -132,13 +164,22 @@ def main():
     failures = sum(bool(r.get("error")) + sum(not ok for ok in r.get("checks", {}).values()) for r in rows)
     measured = [r for r in rows if "latency_ms" in r]
     report = {"mode": "live Gemini and MCP" if args.live else "local interpreter and MCP",
-              "model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash") if args.live else None,
+              "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite") if args.live else None,
               "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-              "limitations": "Partial assertions only. No order placement, security assessment, token usage or cost measurement.",
-              "scenarios": len(rows), "failed_checks": failures,
+              "limitations": "Partial assertions only. No order placement. Token estimates exclude failed calls.",
+              "scenarios": len(rows), "planned_scenarios": len(intents), "failed_checks": failures,
               "mean_latency_ms": round(statistics.mean(r["latency_ms"] for r in measured), 2) if measured else None,
               "mean_tool_calls": round(statistics.mean(r["tool_calls"] for r in measured), 2) if measured else None,
               "results": rows}
+    if args.live:
+        tokens = {k: sum(r.get("usage", {}).get(k, 0) for r in measured)
+                  for k in ("input_tokens", "output_tokens", "thinking_tokens", "cached_tokens", "model_requests")}
+        report["usage"] = tokens
+        if report["model"] == "gemini-3.5-flash-lite":
+            report["estimated_standard_paid_usd"] = round((
+                max(0, tokens["input_tokens"] - tokens["cached_tokens"]) * 0.30 + tokens["cached_tokens"] * 0.03
+                + (tokens["output_tokens"] + tokens["thinking_tokens"]) * 2.50) / 1_000_000, 6)
+            report["cost_note"] = "Estimate at published standard paid text rates, not actual billing. Free-tier charges may be zero."
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")

@@ -12,8 +12,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import assistant, commerce
-from .catalogue import CITIES, DB, connect, profile, search, seed
+from . import commerce, conversations, genie
+from .catalogue import CITIES, DB, connect, get_dish, profile, search, seed
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 weather_cache = {}
@@ -23,6 +23,7 @@ weather_cache = {}
 async def lifespan(app):
     if not DB.exists():
         seed()
+    conversations.initialize()
     yield
 
 
@@ -58,6 +59,8 @@ class Place(BaseModel):
 class Message(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     last_dish: str | None = None
+    context: dict = Field(default_factory=dict)
+    conversation_id: str | None = None
 
 
 @app.get("/")
@@ -65,12 +68,20 @@ def home():
     return FileResponse(WEB / "index.html")
 
 
+@app.get("/api/health")
+def health():
+    with connect() as db:
+        count = db.execute("SELECT COUNT(*) FROM dishes").fetchone()[0]
+    return {"status": "ok", "catalogue_dishes": count, "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+            "mcp_configured": bool(os.getenv("TWIGGY_MCP_URL"))}
+
+
 @app.get("/api/bootstrap")
 def bootstrap():
     hour = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=5, minutes=30))).hour
     meal = "Breakfast" if 5 <= hour < 11 else "Lunch" if 11 <= hour < 16 else "Evening" if 16 <= hour < 19 else "Dinner"
     return {"profile": profile(), "cities": list(CITIES), "cart": commerce.view_cart(),
-            "mode": "Gemini" if os.getenv("GEMINI_API_KEY") else "Local assistant",
+            "mode": "Gemini" if os.getenv("GEMINI_API_KEY") else "Unavailable",
             "mcp": bool(os.getenv("TWIGGY_MCP_URL")), "request_rules": commerce.request_rules(),
             "meal": meal}
 
@@ -118,7 +129,8 @@ def update_profile(p: Profile):
 
 @app.get("/api/dishes")
 def dishes(query: str = "", cuisine: str = "", max_price: int | None = None,
-           min_spice: int = 1, restaurant_id: str = "", limit: int = 30, diet: str = ""):
+           min_spice: int = 1, restaurant_id: str = "", limit: int = 30, diet: str = "",
+           category: str = "", quick: bool = False, affordable: bool = False, offset: int = 0):
     f = {"query": query, "cuisine": cuisine, "min_spice": min_spice, "limit": limit}
     if max_price is not None:
         f["max_price"] = max_price
@@ -126,7 +138,36 @@ def dishes(query: str = "", cuisine: str = "", max_price: int | None = None,
         f["restaurant_id"] = restaurant_id
     if diet:
         f["diet"] = diet
+    if category:
+        f["category"] = category
+    f.update(quick=quick, affordable=affordable, category=category, diet=diet, offset=offset)
     return {"dishes": search(f)}
+
+
+@app.get("/api/dish/{dish_id}")
+def dish_detail(dish_id: str):
+    with connect() as db:
+        d = get_dish(db, dish_id, profile())
+    if not d:
+        raise commerce.RuleError("ITEM_UNAVAILABLE", "Dish not found.")
+    return d
+
+
+@app.get("/api/recommendations")
+def recommendations():
+    history = commerce.orders()
+    ordered = {d["id"] for o in history if o["status"] != "Cancelled" for d in o["items"]}
+    cuisines = {d["cuisine"] for o in history if o["status"] != "Cancelled" for d in o["items"]}
+    rows = search({"limit": 100})
+    rows.sort(key=lambda d: (d["id"] not in ordered, d["cuisine"] not in cuisines,
+                             -d["rating"], d["eta"], d["price"]))
+    seen, chosen = set(), []
+    for d in rows:
+        base = d["name"].split(" (")[0].lower()
+        if base not in seen:
+            seen.add(base)
+            chosen.append(d)
+    return {"dishes": chosen, "has_history": bool(ordered)}
 
 
 @app.get("/api/restaurants")
@@ -177,107 +218,40 @@ def order_cancel(order_id: str):
     return commerce.cancel(order_id)
 
 
-async def mcp_call(name, arguments):
-    from mcp import ClientSession
-    from mcp.client.streamable_http import streamablehttp_client
-
-    async with streamablehttp_client(os.environ["TWIGGY_MCP_URL"]) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            result = await session.call_tool(name, arguments)
-            if result.isError:
-                raise RuntimeError("MCP search failed")
-            if result.structuredContent:
-                return result.structuredContent
-            return json.loads(result.content[0].text)
-
-
 @app.post("/api/assistant")
 async def chat(m: Message):
     async def events():
-        try:
-            yield json.dumps({"event": "start"}) + "\n"
-            reply = assistant.local_reply(m.text, m.last_dish, defer_search=True)
-            if "action" in reply:
-                name, args = reply["action"], reply["arguments"]
-                if name in ("track_latest", "cancel_latest", "usual"):
-                    previous = commerce.orders()
-                    if not previous:
-                        reply = {"message": "You have no previous orders yet.", "trace": []}
-                    elif name == "usual":
-                        items = []
-                        with connect() as db:
-                            from .catalogue import get_dish
-                            for old in previous[0]["items"]:
-                                d = get_dish(db, old["id"], profile())
-                                if d:
-                                    try:
-                                        commerce.validate(d, profile())
-                                        if d["price"] <= profile()["budget"]:
-                                            items.append(d)
-                                    except commerce.RuleError:
-                                        continue
-                        reply = {"message": "Here are available dishes from your latest order. Choose one to add."
-                                 if items else "Your latest dishes do not fit your current preferences.",
-                                 "items": items, "trace": []}
-                    else:
-                        tool = "track_order" if name == "track_latest" else "cancel_order"
-                        ident = previous[0]["id"]
-                        if os.getenv("TWIGGY_MCP_URL"):
-                            result = await mcp_call(tool, {"order_id": ident})
-                        elif tool == "cancel_order":
-                            result = commerce.cancel(ident)
-                        else:
-                            result = previous[0]
-                        reply = {"message": "Latest order status: " + result["status"] + ".",
-                                 "trace": [tool]}
-                else:
-                    if os.getenv("TWIGGY_MCP_URL"):
-                        result = await mcp_call(name, args)
-                    elif name == "update_cart":
-                        result = commerce.change_cart(args["dish_id"], args["quantity"], "set")
-                    else:
-                        result = commerce.clear_cart()
-                    reply = {"message": reply["message"], "cart": result, "trace": [name]}
-            if "filters" in reply:
-                filters = reply["filters"]
-                if m.text.lower().startswith(("actually", "keep it", "under ", "less spicy")):
-                    filters = {**commerce.request_rules(), **filters}
-                if os.getenv("GEMINI_API_KEY"):
-                    proposed = assistant.gemini_plan(m.text)
-                    # Preserve locally recognized constraints when the model omits them.
-                    filters = {**proposed, **filters}
-                    filters.pop("city", None)
-                if os.getenv("TWIGGY_MCP_URL"):
-                    items = (await mcp_call("search_restaurants", filters))["dishes"]
-                else:
-                    items = search(filters)
-                commerce.set_request_rules(filters)
-                quantity = reply.get("quantity", 1)
-                budget = min(profile()["budget"], filters.get("max_price", profile()["budget"]))
-                if quantity > 1:
-                    items = [d for d in items if d["price"] * quantity <= budget]
-                reply = {"message": ("Here are dishes matching your request and preferences. Choose one to add it."
-                                     if items else "No matching dishes found. Would you like to try a different dish or adjust your budget?"),
-                         "items": items, "quantity": quantity, "trace": ["search_restaurants"],
-                         "request_rules": commerce.request_rules()}
-                if not items and quantity > 1:
-                    reply["message"] = "I couldn't find enough matching dishes within your budget. Would you like to change the quantity or budget?"
-                if any(word in m.text.lower() for word in ("ke andar", "bina ", "dikhao", "khaana")) or profile().get("language") == "Hinglish":
-                    if items:
-                        reply["message"] = "Aapki preferences ke hisaab se ye dishes mil sakti hain. Cart mein add karne ke liye ek choose karein."
-            for name in reply.get("trace", []):
-                yield json.dumps({"event": "tool", "name": name}) + "\n"
-            if os.getenv("GEMINI_API_KEY") and reply.get("items"):
-                try:
-                    for chunk in assistant.gemini_explain_stream(m.text, reply["items"], reply.get("quantity", 1)):
-                        yield json.dumps({"event": "delta", "text": chunk}) + "\n"
-                        reply["streamed"] = True
-                except Exception:
-                    pass
-            yield json.dumps({"event": "reply", "data": reply}) + "\n"
-        except commerce.RuleError as exc:
-            yield json.dumps({"event": "reply", "data": {"message": exc.message, "trace": []}}) + "\n"
-        except Exception:
-            yield json.dumps({"event": "reply", "data": {"message": "The assistant service is unavailable. Please try again.", "trace": []}}) + "\n"
+        async for line in genie.respond(m.text, m.context, m.last_dish):
+            if m.conversation_id:
+                item = json.loads(line)
+                if item["event"] == "reply" and not item["data"].get("error"):
+                    conversations.append(m.conversation_id, m.text, item["data"])
+            yield line
+
     return StreamingResponse(events(), media_type="application/x-ndjson")
+
+
+@app.get("/api/conversations/active")
+def active_conversation():
+    return conversations.active()
+
+
+@app.post("/api/conversations")
+def new_conversation():
+    commerce.reset_request_rules()
+    return conversations.create()
+
+
+@app.get("/api/conversations")
+def list_conversations():
+    return {"conversations": conversations.listing()}
+
+
+@app.post("/api/conversations/{ident}/select")
+def select_conversation(ident: str):
+    result = conversations.select(ident)
+    if result is None:
+        raise commerce.RuleError("NOT_FOUND", "Conversation not found.")
+    turns = result["turns"]
+    commerce.set_request_rules(turns[-1]["reply"].get("context", {}).get("limits", {}) if turns else {})
+    return result

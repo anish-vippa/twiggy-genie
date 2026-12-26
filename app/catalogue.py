@@ -5,6 +5,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from .semantics import categories
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("TWIGGY_DATA", ROOT / "data"))
 DB = DATA / "twiggy.sqlite3"
@@ -96,6 +98,7 @@ def dish_row(row, p):
     d = dict(row)
     d["allergens"] = json.loads(d["allergens"])
     d["jain_friendly"] = bool(d["jain_friendly"])
+    d["categories"] = categories(d["name"], d["cuisine"])
     d["eta"] = eta(d["lat"], d["lng"], p["city"], d["prep_minutes"])
     return d
 
@@ -118,6 +121,8 @@ def search(filters=None, p=None):
     result = []
     for row in rows:
         d = dish_row(row, {**p, "city": city})
+        if f.get("category") and f["category"] not in d["categories"]:
+            continue
         if not compatible(d, p, exclusions):
             continue
         if f.get("diet") and not compatible(d, {**p, "diet": f["diet"]}, exclusions):
@@ -140,8 +145,14 @@ def search(filters=None, p=None):
         if f.get("restaurant_id") and d["restaurant_id"] != f["restaurant_id"]:
             continue
         result.append(d)
-    result.sort(key=lambda d: (-d["rating"], d["eta"], d["price"], d["id"]))
-    return result[:min(max(int(f.get("limit", 30)), 1), 100)]
+    if f.get("quick"):
+        result.sort(key=lambda d: (d["eta"], -d["rating"], d["price"], d["id"]))
+    elif f.get("affordable"):
+        result.sort(key=lambda d: (d["price"], -d["rating"], d["eta"], d["id"]))
+    else:
+        result.sort(key=lambda d: (-d["rating"], d["eta"], d["price"], d["id"]))
+    offset = max(0, int(f.get("offset", 0)))
+    return result[offset:offset + min(max(int(f.get("limit", 30)), 1), 100)]
 
 
 def menu(restaurant_id, limit=30):
