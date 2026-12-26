@@ -1,5 +1,7 @@
 # Verification report
 
+For the latest dish retrieval audit, 528 local checks, MCP calls and limited live Gemini results, see [RETRIEVAL_REPORT.md](RETRIEVAL_REPORT.md). The older evaluations below describe the earlier retrieval implementation.
+
 ## Status
 
 The application runs locally with FastAPI, SQLite, the Google Gen AI SDK and the official MCP SDK. Genie uses `gemini-3.5-flash-lite` by default. Real Gemini responses and local Streamable HTTP MCP calls were observed. The application remains single-user and is not ready for competition submission or public deployment.

@@ -1,0 +1,146 @@
+{
+  "mode": "live Gemini and MCP",
+  "turns": 3,
+  "failed_checks": 0,
+  "results": [
+    {
+      "prompt": "I want rasmalai under 500",
+      "message": "Here is the Rasmalai (Large) from Biryani Express 31 for ₹124, which fits your budget! Would you like me to add it to your cart?",
+      "error_kind": null,
+      "checks": {
+        "response": true,
+        "exact": true,
+        "dish_tool": true
+      },
+      "items": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_dishes",
+          "arguments": {
+            "max_price": 500,
+            "query": "I want rasmalai under 500",
+            "open_only": true,
+            "servings": 1
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_dishes",
+          "ok": true,
+          "dish_ids": [
+            "D0769"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "usage": {
+        "input_tokens": 7132,
+        "output_tokens": 107,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      }
+    },
+    {
+      "prompt": "I want to eat something sweet",
+      "message": "Here is the Rasmalai (Large) from Biryani Express 31 for ₹124. Would you like me to add it to your cart?",
+      "error_kind": null,
+      "checks": {
+        "response": true,
+        "dessert": true,
+        "dish_tool": true
+      },
+      "items": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        },
+        {
+          "id": "D0773",
+          "name": "Fruit Custard (Regular)",
+          "price": 156
+        },
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_dishes",
+          "arguments": {
+            "max_price": 500,
+            "query": "I want to eat something sweet",
+            "open_only": true,
+            "servings": 1
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_dishes",
+          "ok": true,
+          "dish_ids": [
+            "D0769",
+            "D0773",
+            "D0169"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "usage": {
+        "input_tokens": 8458,
+        "output_tokens": 111,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      }
+    },
+    {
+      "prompt": "Add the second one",
+      "message": "I've added the Fruit Custard (Regular) to your cart. Your current subtotal is ₹156.",
+      "error_kind": null,
+      "checks": {
+        "response": true,
+        "second_in_cart": true
+      },
+      "items": [],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "add_to_cart",
+          "arguments": {
+            "dish_id": "D0773",
+            "max_total": 500
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "add_to_cart",
+          "ok": true,
+          "dish_ids": [],
+          "cart_total": 156,
+          "order_count": 0
+        }
+      ],
+      "usage": {
+        "input_tokens": 5536,
+        "output_tokens": 62,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      }
+    }
+  ]
+}

@@ -7,9 +7,26 @@ from .catalogue import compatible, connect, menu, profile, search, seed
 from .commerce import cancel, change_cart, order_details, orders, place, preview
 from .commerce import clear_cart as clear_cart_impl
 from .commerce import view_cart as view_cart_impl
+from .retrieval import search_dishes as retrieve_dishes
 
 mcp = FastMCP("Twiggy Genie", host="127.0.0.1", port=int(os.getenv("TWIGGY_MCP_PORT", "8001")),
               stateless_http=True, json_response=True)
+
+
+@mcp.tool()
+def search_dishes(query: str, city: str | None = None, cuisine: str | None = None, max_price: int | None = None,
+                 diet: str | None = None, exclude: list[str] | None = None, min_spice: int | None = None,
+                 max_spice: int | None = None, max_eta: int | None = None, open_only: bool = True,
+                 servings: int = 1, limit: int = 5) -> dict:
+    """Search individual dishes by name or craving using hybrid local retrieval.
+
+    Use this for all food recommendations. City defaults to the saved profile. Price is the
+    total budget for the requested servings. Dietary and listed allergen constraints always apply.
+    """
+    dishes = retrieve_dishes(query, city=city, cuisine=cuisine, max_price=max_price, diet=diet, exclude=exclude,
+                             min_spice=min_spice, max_spice=max_spice, max_eta=max_eta,
+                             open_only=open_only, servings=servings, limit=limit)
+    return {"dishes": dishes, "quantity": max(1, min(servings, 20))}
 
 
 @mcp.tool()

@@ -20,5 +20,9 @@ reports/*
 !reports/live-evaluation-iteration.json
 !reports/live-evaluation-iteration-summary.json
 !reports/live-conversations-iteration.json
+!reports/retrieval-checks.json
+!reports/live-retrieval.json
+!reports/live-retrieval-first.json
+!reports/live-retrieval-final.json
 work/
 *.log

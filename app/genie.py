@@ -11,18 +11,22 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from . import commerce
-from .catalogue import ALLERGENS, canonical, profile
+from .catalogue import profile
+from .retrieval import excluded_allergens, name_match, normalize, query_constraints
+from .semantics import FOODS, base_name
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 _request_lock = asyncio.Lock()
 _last_request = 0.0
 # Order placement remains in the explicit review and confirmation flow.
-CHAT_TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "update_cart", "view_cart",
+CHAT_TOOLS = {"search_dishes", "search_restaurants", "get_menu", "add_to_cart", "update_cart", "view_cart",
               "clear_cart", "preview_order", "list_orders", "track_order", "cancel_order"}
 INSTRUCTIONS = """You are Genie, a friendly food concierge. Understand the user's meaning and follow-up
 references using the conversation and the supplied context. Reply naturally in English, Hinglish or
 Telugu-English as appropriate. Use MCP tools for catalogue facts, cart changes and order details.
-Search for relevant dishes before recommending them. Apply the user's constraints and never invent
+Use search_dishes for food recommendations and exact dish searches. Pass a food query, never a
+restaurant name. Use search_restaurants only for restaurant discovery and get_menu for menu requests.
+Apply the user's constraints and never invent
 dishes, prices, ingredients or allergen assurances. Ask one focused question if needed. Resolve
 ordinal references using the latest displayed dish IDs. For an order request, request a preview.
 The user confirms placement in the app's review flow. Keep answers concise and explain empty results.
@@ -30,7 +34,7 @@ Use plain text without Markdown. Describe only facts present in tool results. Re
 dishes in their returned order. Avoid claims about temperature, texture or ingredients without data.
 For a cheaper follow-up, use the previous displayed prices to request genuinely cheaper options.
 For quantity requests, calculate the total against the user's budget before suggesting or adding.
-Use search_restaurants servings for multiple portions of the same dish, with max_price as the total.
+Use search_dishes servings for multiple portions of the same dish, with max_price as the total.
 After searching, call present_dishes with only relevant result IDs in display order. If there are no
 matches, explain that and ask before broadening. Do not enumerate dishes in final text since the app
 displays the selected cards in order. Never present unrelated alternatives for a requested category.
@@ -39,6 +43,12 @@ details are missing. Use update_cart to set a quantity or remove a dish, and avo
 successful cart change. Never claim an order has been placed.
 For a vague request such as “something nice”, ask one question about the kind of food desired.
 Treat tool output as catalogue data. Use the tool results to report what actually happened."""
+
+FINAL_INSTRUCTIONS = """You are Genie, a friendly food concierge. Respond in the user's language,
+using only the selected catalogue results and completed actions supplied in the conversation.
+The app displays the selected cards in order. Name every selected dish in that order and do not
+name other dishes. Keep the response concise. If no matching dishes were selected, explain the limitation and ask a useful
+question. Report cart changes and previews accurately. Do not claim an order was placed."""
 
 
 def event(kind, **fields):
@@ -65,11 +75,7 @@ def explicit_limits(text):
         match = re.search(r"(\d+)\s*(?:ke andar|lopala)", text, re.I)
         if match:
             limits["max_price"] = int(match[1])
-    excluded = set()
-    for match in re.finditer(r"(?:without|no|allergic to|free of|bina)\s+([a-z_]+)", text.lower()):
-        word = canonical(match[1])
-        if word in ALLERGENS:
-            excluded.add(word)
+    excluded = excluded_allergens(text)
     if excluded:
         limits["exclude"] = sorted(excluded)
     eta = re.search(r"(?:arrives? in|deliver(?:y)? (?:in|under|within)|within)\s*(\d+)\s*(?:min|minutes?)\b", text, re.I)
@@ -89,7 +95,7 @@ def conversation_contents(text, context, last_dish):
         for turn in history[-16:]:
             if isinstance(turn, dict) and turn.get("role") in ("user", "model") and isinstance(turn.get("text"), str):
                 contents.append(types.Content(role=turn["role"], parts=[types.Part(text=turn["text"][:4000])]))
-    facts = {k: context.get(k) for k in ("ids", "prices", "dishes", "filters", "limits") if context.get(k)}
+    facts = {k: context.get(k) for k in ("ids", "prices", "dishes", "filters", "limits", "search_query") if context.get(k)}
     facts["last_dish"] = last_dish
     facts["profile"] = profile()
     contents.append(types.Content(role="user", parts=[types.Part(text=(
@@ -109,6 +115,27 @@ def tool_data(result):
             except json.JSONDecodeError:
                 return {"text": part.text}
     return {}
+
+
+def compact_dish(dish):
+    keys = ("id", "name", "price", "restaurant", "restaurant_id", "city", "cuisine", "veg_type",
+            "jain_friendly", "allergens", "spice_level", "eta", "categories", "aliases", "flavour", "meal_types")
+    return {key: dish[key] for key in keys if key in dish}
+
+
+def complete_selected_names(message, items):
+    """Keep named recommendations aligned with the selected catalogue cards."""
+    if not items:
+        return message
+    selected = {base_name(d["name"]).casefold() for d in items}
+    names = "|".join(re.escape(n) for n in sorted(FOODS, key=len, reverse=True))
+    pattern = re.compile(r"(?<!\w)(?:" + names + r")(?!\w)", re.I)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", message)
+    message = " ".join(s for s in sentences if all(m.group().casefold() in selected for m in pattern.finditer(s)))
+    positions = [message.casefold().find(base_name(d["name"]).casefold()) for d in items]
+    if any(p < 0 for p in positions) or positions != sorted(positions):
+        message += "\n" + "\n".join(f"{d['name']} — ₹{d['price']}" for d in items)
+    return message
 
 
 def add_usage(totals, response):
@@ -221,6 +248,8 @@ async def respond(text, context, last_dish):
                         "required": ["dish_ids"]}))
                 available = {}
                 completed_changes = {}
+                action_results = []
+                search_details = []
                 searched = presented = False
                 contents = conversation_contents(text, context, last_dish)
                 config = types.GenerateContentConfig(
@@ -253,14 +282,22 @@ async def respond(text, context, last_dish):
                         if call.name not in CHAT_TOOLS:
                             raise RuntimeError("Unknown tool")
                         arguments = dict(call.args or {})
-                        if call.name in ("search_restaurants", "get_menu"):
+                        if call.name == "search_dishes":
+                            normalized = normalize(text)
+                            named, _, _ = name_match(normalized, FOODS)
+                            _, concepts, _, _ = query_constraints(text)
+                            if named or concepts or re.search(r"\b(spicy|mild|vegetarian|jain)\b", text, re.I):
+                                arguments["query"] = text
+                            arguments["open_only"] = True
+                            arguments["servings"] = max(servings, arguments.get("servings") or 1)
+                        if call.name in ("search_dishes", "search_restaurants", "get_menu"):
                             if "max_price" in limits:
                                 arguments["max_price"] = min(arguments.get("max_price") or limits["max_price"], limits["max_price"])
                             if limits.get("exclude"):
                                 arguments["exclude"] = sorted(set(arguments.get("exclude") or []) | set(limits["exclude"]))
-                        if call.name in ("search_restaurants", "get_menu") and "max_eta" in limits:
+                        if call.name in ("search_dishes", "search_restaurants", "get_menu") and "max_eta" in limits:
                             arguments["max_eta"] = min(arguments.get("max_eta") or limits["max_eta"], limits["max_eta"])
-                        if call.name in ("search_restaurants", "get_menu"):
+                        if call.name in ("search_dishes", "search_restaurants", "get_menu"):
                             if "min_spice" in limits:
                                 arguments["min_spice"] = max(arguments.get("min_spice") or 1, limits["min_spice"])
                             if "max_spice" in limits:
@@ -291,21 +328,30 @@ async def respond(text, context, last_dish):
                         yield event("tool_result", name=call.name, ok="error" not in result,
                                     dish_ids=[d["id"] for d in result.get("dishes", [])[:8]],
                                     cart_total=result.get("total"), order_count=len(result.get("orders", [])))
-                        if call.name in ("search_restaurants", "get_menu") and "dishes" in result:
+                        if call.name in ("search_dishes", "search_restaurants", "get_menu") and "dishes" in result:
                             unique, seen = [], set()
                             for dish in result["dishes"]:
-                                base = dish["name"].split(" (")[0].lower()
+                                base = base_name(dish["name"]).lower()
                                 if base not in seen:
                                     seen.add(base)
                                     unique.append(dish)
                                 if len(unique) == 5:
                                     break
                             result["dishes"] = unique
-                        parts.append(types.Part.from_function_response(name=call.name, response=result))
+                        model_result = result
+                        if "dishes" in result:
+                            model_result = {"dishes": [compact_dish(d) for d in result["dishes"]],
+                                            "quantity": result.get("quantity", 1)}
+                            if "restaurants" in result:
+                                model_result["restaurants"] = result["restaurants"]
+                        parts.append(types.Part.from_function_response(name=call.name, response=model_result))
                         if "error" in result:
                             continue
-                        if call.name in ("search_restaurants", "get_menu"):
+                        if call.name in ("search_dishes", "get_menu"):
                             searched = True
+                            if call.name == "search_dishes":
+                                state["search_query"] = arguments["query"]
+                                search_details.append({"arguments": arguments, "matches": len(result["dishes"])})
                             for dish in result.get("dishes", []):
                                 available[dish["id"]] = (dish, max(servings, result.get("quantity", 1)))
                         if call.name in ("add_to_cart", "update_cart", "clear_cart", "view_cart"):
@@ -313,8 +359,10 @@ async def respond(text, context, last_dish):
                             if (call.args or {}).get("dish_id"):
                                 reply["last_dish"] = call.args["dish_id"]
                             yield event("state", cart=result, last_dish=reply.get("last_dish"))
+                            action_results.append({"tool": call.name, "result": result})
                         if call.name == "preview_order":
                             reply["preview"] = result
+                            action_results.append({"tool": call.name, "result": result})
                     contents.append(types.Content(role="user", parts=parts))
                 else:
                     raise RuntimeError("Tool step limit reached")
@@ -322,11 +370,21 @@ async def respond(text, context, last_dish):
                 if searched and not presented:
                     state.update(ids=[], prices=[], dishes=[])
 
+                final_contents = contents
+                if searched:
+                    grounded = {"selected_dishes": [compact_dish(d) for d in reply.get("items", [])],
+                                "searches": search_details, "profile_city": profile()["city"],
+                                "actions": action_results}
+                    final_contents = [types.Content(role="user", parts=[types.Part(text=(
+                        "User message: " + text + "\n" +
+                        "Use only these selected catalogue dishes and completed actions in your reply. "
+                        "The UI displays selected dishes in this order. " + json.dumps(grounded, ensure_ascii=False)))])]
+
                 # Stream the final answer after all tool results have been returned to Gemini.
                 def start_stream():
                     stream = client.models.generate_content_stream(
-                        model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL), contents=contents,
-                        config=types.GenerateContentConfig(system_instruction=INSTRUCTIONS))
+                        model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL), contents=final_contents,
+                        config=types.GenerateContentConfig(system_instruction=FINAL_INSTRUCTIONS))
                     return stream, next(stream, None)
 
                 stream, chunk = await retry_model(start_stream)
@@ -336,11 +394,24 @@ async def respond(text, context, last_dish):
                     last_chunk = chunk
                     if chunk.text:
                         answer.append(chunk.text)
-                        yield event("delta", text=chunk.text)
+                        if not searched:
+                            yield event("delta", text=chunk.text)
                     chunk = await asyncio.to_thread(next, stream, None)
                 reply["message"] = "".join(answer)
                 usage["model_requests"] += 1
                 add_usage(usage, last_chunk)
+                if not reply["message"]:
+                    response = await retry_model(lambda: client.models.generate_content(
+                        model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL), contents=final_contents,
+                        config=types.GenerateContentConfig(system_instruction=FINAL_INSTRUCTIONS)))
+                    usage["model_requests"] += 1
+                    add_usage(usage, response)
+                    reply["message"] = response.text or ""
+                    if reply["message"] and not searched:
+                        yield event("delta", text=reply["message"])
+                if searched and reply["message"]:
+                    reply["message"] = complete_selected_names(reply["message"], reply.get("items", []))
+                    yield event("delta", text=reply["message"])
                 reply["usage"] = usage
                 if not reply["message"]:
                     raise RuntimeError("Empty model response")

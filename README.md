@@ -18,9 +18,12 @@ Install Python 3.13 and use PowerShell from this directory.
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m scripts.seed "C:\path\to\1797832421911-twiggy_genie_v1.zip"
+.\.venv\Scripts\python.exe -m scripts.build_retrieval --download
 ```
 
 Seed once after obtaining the original dataset. The import preserves the supplied IDs and can be repeated. Keep `data/` locally. The dataset and generated database are excluded from Git.
+
+The retrieval build downloads the pinned [MiniLM ONNX model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/onnx) and tokenizer once, then creates a persistent SQLite FTS5 and sqlite-vec index. The download is explicit and uses local CPU inference. Later starts reuse the index and rebuild it when the catalogue or derived metadata changes. The model and index live in `data/retrieval/` and are excluded from Git. To rebuild without downloading, run `python -m scripts.build_retrieval`.
 
 Set `GEMINI_API_KEY` in the process environment before starting. If it is already configured in the Windows user environment, load it into the current PowerShell process with the following command.
 
@@ -46,7 +49,7 @@ Open http://127.0.0.1:8000 or http://127.0.0.1:8000/docs. The MCP endpoint is ht
 
 ## MCP and orders
 
-The core tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The companion also exposes `update_cart`, `clear_cart` and `list_orders`. Genie uses the companion for catalogue and cart actions. Placement remains in the explicit review flow.
+The core tools are `search_dishes`, `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The companion also exposes `update_cart`, `clear_cart` and `list_orders`. Genie uses `search_dishes` for recommendations and the companion for cart actions. Placement remains in the explicit review flow. See `RETRIEVAL_REPORT.md` for the retrieval audit and measured results.
 
 The catalogue supplies 120 restaurants, 3,000 dishes and 40 evaluation intents across six cities. Search applies the local profile's dietary, listed-allergen, city, availability and budget constraints. Food labels are derived separately from the original records. Prices are integer rupees and delivery is free in this simulation. ETAs use preparation time and estimated travel from the city centre.
 
@@ -62,11 +65,11 @@ python -m ruff check app scripts tests
 node --check web/ui.js
 node --check web/art.js
 python -m scripts.check_mcp
-python -m scripts.agent_eval --live --delay 2 --output reports/live-evaluation.json
-python -m scripts.check_conversation --live --delay 2
+python -m scripts.check_retrieval
+python -m scripts.check_live_retrieval --live --turns 3
 ```
 
-Ruff requires `requirements-dev.txt`. Run `check_mcp` while the companion is running. The live runners start disposable local services and databases. They make Gemini requests that may incur charges. The evaluation checks selected expectations and does not establish a full competition score. See `TEST_REPORT.md` and `RUBRIC.md` for results and gaps.
+Ruff requires `requirements-dev.txt`. Run `check_mcp` while the companion is running. `check_retrieval` runs locally without Gemini. The optional live check starts disposable local services and makes Gemini requests that may incur charges. It stops on provider errors. See `RETRIEVAL_REPORT.md`, `TEST_REPORT.md` and `RUBRIC.md` for results and gaps.
 
 ## Local containers
 

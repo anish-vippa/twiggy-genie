@@ -40,6 +40,8 @@ def main():
         check_port(host, args.web_port, "Web")
         if not args.no_mcp:
             check_port("127.0.0.1", args.mcp_port, "MCP")
+            from .retrieval import build_index
+            print(build_index(), flush=True)
             env = {**os.environ, "TWIGGY_MCP_PORT": str(args.mcp_port)}
             child = subprocess.Popen([sys.executable, "-m", "app.mcp_server"], env=env)
             for _ in range(300):

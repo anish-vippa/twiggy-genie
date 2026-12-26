@@ -1,0 +1,53 @@
+{
+  "mode": "live Gemini and MCP",
+  "turns": 1,
+  "failed_checks": 1,
+  "results": [
+    {
+      "prompt": "I want rasmalai under 500",
+      "message": "Genie could not complete this request. Please check the Gemini and MCP services and retry.",
+      "error_kind": "empty_response",
+      "checks": {
+        "response": false,
+        "exact": true,
+        "dish_tool": true
+      },
+      "items": [
+        {
+          "id": "D0769",
+          "name": "Rasmalai (Large)",
+          "price": 124
+        }
+      ],
+      "tools": [
+        {
+          "event": "tool",
+          "name": "search_dishes",
+          "arguments": {
+            "max_price": 500,
+            "query": "I want rasmalai under 500",
+            "open_only": true,
+            "servings": 1
+          }
+        },
+        {
+          "event": "tool_result",
+          "name": "search_dishes",
+          "ok": true,
+          "dish_ids": [
+            "D0769"
+          ],
+          "cart_total": null,
+          "order_count": 0
+        }
+      ],
+      "usage": {
+        "input_tokens": 7465,
+        "output_tokens": 119,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      }
+    }
+  ]
+}
