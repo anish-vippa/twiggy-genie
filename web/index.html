@@ -12,6 +12,8 @@
   <link rel="manifest" href="/assets/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/layout.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
   <title>Twiggy Genie · AI Food Concierge</title>
 </head>
 <body class="chat-mode">
@@ -37,6 +39,8 @@
         <button class="pref-line" id="pref-budget"></button>
       </div>
       <div class="side-bottom">
+        <a class="side-link" href="/metrics"><i data-icon="trending"></i>Metrics &amp; evals</a>
+        <button class="side-link" id="theme-toggle"><i data-icon="sparkle"></i><span id="theme-label">Dark mode</span></button>
         <button class="side-link" id="account-btn"><i data-icon="user"></i><span id="account-label">Account / Sign in</span></button>
         <button class="side-link" id="settings"><i data-icon="settings"></i>Settings</button>
         <button class="side-link" id="help"><i data-icon="help"></i>Help &amp; support</button>

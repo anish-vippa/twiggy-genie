@@ -21,13 +21,68 @@ const paths={
 };
 function ico(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||'')+'</svg>'}
 document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=ico(e.dataset.icon));
-let s={profile:null,cart:{items:[],total:0,budget:0,eta:0},cities:['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'],context:{},last:null,conversation:null,mode:'chat',favDishes:new Set(),favRestaurants:new Set(),restaurants:[],tts:false};
+let s={profile:null,cart:{items:[],total:0,budget:0,eta:0},cities:['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'],context:{},last:null,conversation:null,mode:'chat',favDishes:new Set(),favRestaurants:new Set(),restaurants:[],tts:false,compare:[],activeGroupId:localStorage.getItem('twiggy-group-id')||''};
 let modal='',toastTimer,searchTimer,suggestTimer,suggestAbort,suggestSeq=0,suggestItems=[],suggestIdx=-1,controller,orderStream=null;
 let browse={offset:0,category:'',restaurant:''};
-let group=JSON.parse(localStorage.getItem('twiggy-group')||'{"names":[],"assigned":{}}');
+const LANGUAGES=['English','Hindi','Hinglish','Telugu','Telugu-English','Tamil','Kannada'];
+const LANG_UI={
+ English:{ask:'Ask Genie anything... e.g., I want dessert under ₹150',craving:'What are you craving today?',speech:'en-IN'},
+ Hindi:{ask:'Genie से पूछें... जैसे ₹300 के अंदर कुछ मसालेदार',craving:'आज आप क्या खाना पसंद करेंगे?',speech:'hi-IN'},
+ Hinglish:{ask:'Genie se kuch bhi poochein... e.g., ₹300 ke andar spicy khana',craving:'Aaj kya khane ka mann hai?',speech:'en-IN'},
+ Telugu:{ask:'Genie ని అడగండి... ఉదా. ₹300 లోపు స్పైసీ ఫుడ్',craving:'ఈరోజు మీరు ఏమి తినాలనుకుంటున్నారు?',speech:'te-IN'},
+ 'Telugu-English':{ask:'Genie ni adagandi... e.g., ₹300 lopala spicy food kavali',craving:'Eeroju em tinalani undi?',speech:'te-IN'},
+ Tamil:{ask:'Genie-விடம் கேளுங்கள்... எ.கா. ₹300க்குள் காரமான உணவு',craving:'இன்று என்ன சாப்பிட விரும்புகிறீர்கள்?',speech:'ta-IN'},
+ Kannada:{ask:'Genie ಯನ್ನು ಕೇಳಿ... ಉದಾ. ₹300 ಒಳಗೆ ಖಾರದ ಆಹಾರ',craving:'ಇಂದು ನೀವು ಏನು ತಿನ್ನಲು ಬಯಸುತ್ತೀರಿ?',speech:'kn-IN'}
+};
+function applyLanguage(lang){
+ const cfg=LANG_UI[lang]||LANG_UI.English;
+ if($('#chat-input'))$('#chat-input').placeholder=cfg.ask;
+ const h1=$('#welcome h1');if(h1)h1.textContent=cfg.craving;
+}
+function applyTheme(theme){
+ const t=theme==='dark'?'dark':'light';
+ document.documentElement.setAttribute('data-theme',t);
+ localStorage.setItem('twiggy-theme',t);
+ const lbl=$('#theme-label');if(lbl)lbl.textContent=t==='dark'?'Light mode':'Dark mode';
+}
+const ALL_STAGES=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
+const mapInstances=new Map();
+function renderDeliveryMap(containerEl,order){
+ if(!containerEl||!order)return;
+ const stagesHtml=ALL_STAGES.map(st=>{
+  const done=(order.timeline||[]).includes(st);
+  const curr=order.status===st;
+  return '<span class="stage-pill '+(curr?'current':done?'done':'')+'">'+st.replace(/_/g,' ')+'</span>';
+ }).join('');
+ const rLat=Number(order.restaurant_lat||12.9716),rLng=Number(order.restaurant_lng||77.5946);
+ const dLat=Number(order.delivery_lat||rLat+0.018),dLng=Number(order.delivery_lng||rLng+0.018);
+ const prog=Math.max(0,Math.min(1,Number(order.rider_progress||0)));
+ const curLat=rLat+(dLat-rLat)*prog,curLng=rLng+(dLng-rLng)*prog;
+ const mapId='map-'+String(order.id).replace(/[^a-zA-Z0-9_-]/g,'');
+ containerEl.innerHTML='<div class="track-meta"><b>Order #'+esc(String(order.id).slice(0,8))+' · '+esc(order.status)+'</b><span>'+(order.status==='DELIVERED'?'Delivered':order.status==='Cancelled'?'Cancelled':'ETA ~'+order.estimated_remaining_minutes+' min')+'</span></div>'+
+ '<div class="timeline-pills">'+stagesHtml+'</div>'+
+ '<div class="track-map" id="'+mapId+'"></div>'+
+ '<div class="track-meta"><small>Simulated delivery · '+(order.location_estimated?'Approximate city destination':'Saved address area')+'</small>'+(order.scheduled_for?'<small>Scheduled: '+esc(order.scheduled_for)+'</small>':'')+'</div>';
+ const mapEl=document.getElementById(mapId);
+ if(!mapEl)return;
+ if(typeof L==='undefined'){mapEl.innerHTML='<div style="padding:18px;font-size:12px;color:var(--muted)">Map preview offline · Route: Restaurant ('+rLat.toFixed(3)+', '+rLng.toFixed(3)+') → Destination ('+dLat.toFixed(3)+', '+dLng.toFixed(3)+') · Rider '+Math.round(prog*100)+'%</div>';return}
+ try{
+  const old=mapInstances.get(mapId);if(old){old.remove();mapInstances.delete(mapId)}
+  const m=L.map(mapId,{zoomControl:true,attributionControl:true}).fitBounds([[rLat,rLng],[dLat,dLng]],{padding:[26,26],maxZoom:14});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(m);
+  L.polyline([[rLat,rLng],[dLat,dLng]],{color:'#236b45',weight:4,dashArray:'7 7'}).addTo(m);
+  L.circleMarker([rLat,rLng],{radius:8,color:'#08271d',fillColor:'#236b45',fillOpacity:1}).bindPopup('Restaurant').addTo(m);
+  L.circleMarker([dLat,dLng],{radius:8,color:'#08271d',fillColor:'#f2a65f',fillOpacity:1}).bindPopup('Destination (Estimated)').addTo(m);
+  if(order.status!=='Cancelled'){
+   L.circleMarker([curLat,curLng],{radius:9,color:'#fff',weight:2,fillColor:'#b23547',fillOpacity:1}).bindPopup('Simulated Rider ('+Math.round(prog*100)+'%)').addTo(m);
+  }
+  mapInstances.set(mapId,m);
+  setTimeout(()=>m.invalidateSize(),120);
+ }catch{}
+}
 function speak(text){
  if(!s.tts||!('speechSynthesis' in window)||!text)return;
- try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,500));u.lang='en-IN';window.speechSynthesis.speak(u)}catch{}
+ try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,500));u.lang=(LANG_UI[s.profile?.language]||LANG_UI.English).speech;window.speechSynthesis.speak(u)}catch{}
 }
 function stopOrderStream(){if(orderStream){orderStream.close();orderStream=null}}
 function authDialog(tab='login'){
@@ -40,6 +95,7 @@ function authDialog(tab='login'){
  (s.profile&&s.profile.email?'<button type="button" class="auth-guest" id="logout-btn">Sign out ('+esc(s.profile.email)+')</button>':'');
  dialog(tab==='login'?'Welcome back':'Create your account',html,'auth');
 }
+function hydrateLang(){applyLanguage(s.profile?.language||'English')}
 async function hydrateApp(){
  const b=await api('/api/bootstrap');
  Object.assign(s,{profile:b.profile,cart:b.cart,cities:b.cities,mode:'chat',request_rules:b.request_rules});
@@ -47,7 +103,7 @@ async function hydrateApp(){
  s.favRestaurants=new Set(b.favorites?.restaurant||[]);
  $('#account-label').textContent=b.profile.email?b.profile.email:'Sign in / Account';
  $('#mode-note').textContent=b.mode==='Gemini'?'Gemini configured':b.mode==='Groq'?'Groq fallback configured':'Genie unavailable · server configuration required';
- sync();await home();
+ hydrateLang();sync();await home();
  restoreChat(await api('/api/conversations/active'));
 }
 async function api(path,method='GET',body){
@@ -117,10 +173,13 @@ function sync(){
 }
 function card(d,reason='',quantity=1,available=true){
  const spice=d.spice_level>=3?' · Spice '+d.spice_level+'/5':'';
- return '<article class="dish-card'+(available?'':' unavailable')+'"><div class="food-art">'+cardArt(d.id,d.name)+favBtn('dish',d.id,d.name,'fav-btn')+'</div>'+
+ const cmpOn=s.compare.some(x=>x.id===d.id);
+ const whyItems=Array.isArray(d.reasons)&&d.reasons.length?d.reasons:(reason?[reason]:[]);
+ const whyHtml=whyItems.length?'<button type="button" class="why-toggle" data-why>Why this dish? ▾</button><ul class="why-list" hidden>'+whyItems.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':(reason?'<div class="reason">'+esc(reason)+'</div>':'');
+ return '<article class="dish-card'+(available?'':' unavailable')+'"><div class="food-art">'+cardArt(d.id,d.name)+'<button type="button" class="compare-btn'+(cmpOn?' active':'')+'" data-compare="'+esc(d.id)+'" title="Compare dish">⚖</button>'+favBtn('dish',d.id,d.name,'fav-btn')+'</div>'+
  '<div class="card-body"><div class="card-meta"><span>'+esc(d.cuisine)+'</span><span class="rating">★ '+Number(d.rating).toFixed(1)+'</span></div>'+
  '<h3 class="dish-name">'+esc(d.name)+(available?'':'<span class="unavail-tag">Unavailable</span>')+'</h3><div class="restaurant-name">'+esc(d.restaurant)+' · '+d.eta+' min · '+esc(d.veg_type)+spice+'</div>'+
- (reason?'<div class="reason">'+esc(reason)+'</div>':'')+
+ whyHtml+
  '<div class="card-bottom"><span class="price">'+money(d.price)+'</span><button class="add-btn" data-add="'+esc(d.id)+'" data-quantity="'+quantity+'" '+(available?'':'disabled')+'>'+(available?'+ Add'+(quantity>1?' '+quantity:''):'Unavailable')+'</button></div></div></article>';
 }
 async function add(id,quantity=1){try{s.cart=await api('/api/cart','POST',{dish_id:id,quantity});s.last=id;sync();toast('Added to cart',2000)}catch(e){toast(e.message,5200)}}
@@ -260,50 +319,79 @@ function profileDialog(){
  '<label class="field">Listed allergen exclusions<input name="allergens" value="'+esc(p.allergens.join(', '))+'"></label>'+
  '<p class="muted">Verify ingredients and cross-contact with the restaurant.</p>'+
  '<label class="field">Budget ₹<input name="budget" type="number" min="1" max="100000" value="'+p.budget+'"></label>'+
- '<label class="field">Language<select name="language">'+['English','Hinglish','Telugu-English'].map(l=>'<option '+(l===p.language?'selected':'')+'>'+l+'</option>').join('')+'</select></label><button class="primary">Save preferences</button></form>','profile');
+ '<label class="field">Language<select name="language">'+LANGUAGES.map(l=>'<option '+(l===p.language?'selected':'')+'>'+l+'</option>').join('')+'</select></label><button class="primary">Save preferences</button></form>','profile');
 }
 function renderPreview(p){
- dialog('Review your order',p.items.map(d=>'<div class="line-item"><span>'+esc(d.name)+' × '+d.quantity+'</span><b>'+money(d.price*d.quantity)+'</b></div>').join('')+
- '<div class="line-item"><span>Delivery</span><b>Free</b></div><div class="line-item"><b>Total</b><b>'+money(p.total)+'</b></div>'+
- (p.additional_confirmation?'<label class="field"><span><input type="checkbox" id="extra-confirm"> Confirm high-value order</span></label>':'')+
- '<div class="dialog-actions"><button class="primary" id="place" data-confirm="'+esc(p.confirmation_id)+'">Confirm order</button></div>','preview');
+ const prof=s.profile||{};
+ const safety='✓ Diet ('+esc(prof.diet||'veg')+') verified · ✓ Listed allergens ('+esc((prof.allergens||[]).join(', ')||'none')+') checked · ✓ Open restaurant &amp; budget verified';
+ dialog('Review your order',
+  '<div class="safety-summary">'+safety+'</div>'+
+  p.items.map(d=>'<div class="line-item"><span>'+esc(d.name)+' × '+d.quantity+'</span><b>'+money(d.price*d.quantity)+'</b></div>').join('')+
+  (p.discount?'<div class="line-item"><span>Coupon ('+esc(p.coupon_code)+')</span><b>−'+money(p.discount)+'</b></div>':'')+
+  '<div class="line-item"><span>Delivery</span><b>Free</b></div><div class="line-item"><b>Total</b><b>'+money(p.total)+'</b></div>'+
+  (p.scheduled_for?'<p class="muted">Scheduled (simulated): '+esc(p.scheduled_for)+'</p>':'')+
+  '<div class="coupon-row"><input id="coupon-input" placeholder="Coupon (TWIGGY50, SPICY20, WELCOME100)" value="'+esc(p.coupon_code||'')+'"><button type="button" class="subtle-btn" id="apply-coupon">Apply</button></div>'+
+  '<label class="field">Schedule for later (optional, simulated)<input type="datetime-local" id="schedule-input" value="'+esc(p.scheduled_for||'')+'"></label>'+
+  (p.additional_confirmation?'<label class="field"><span><input type="checkbox" id="extra-confirm"> Confirm high-value order (&gt;₹2,000)</span></label>':'')+
+  '<div class="dialog-actions"><button class="primary" id="place" data-confirm="'+esc(p.confirmation_id)+'">Confirm order</button></div>','preview');
 }
-async function preview(){try{renderPreview(await api('/api/preview','POST'));closePanels()}catch(e){toast(e.message,5000)}}
+async function preview(couponCode=null,scheduledFor=null){try{const body=(couponCode||scheduledFor)?{coupon_code:couponCode,scheduled_for:scheduledFor}:undefined;renderPreview(await api('/api/preview','POST',body));closePanels()}catch(e){toast(e.message,5000)}}
 async function orders(){
  stopOrderStream();
- const r=await api('/api/orders');dialog('My orders',r.orders.map(o=>'<div class="line-item" data-order-id="'+esc(o.id)+'"><div><b>'+esc(o.items.map(i=>i.name+' × '+i.quantity).join(', ')||'Order')+'</b><br><small class="order-status">'+esc(o.status)+' · '+money(o.total)+'</small></div><div class="order-actions">'+
+ const r=await api('/api/orders');
+ dialog('My orders',r.orders.map(o=>'<div class="line-item" data-order-id="'+esc(o.id)+'"><div><b>'+esc(o.items.map(i=>i.name+' × '+i.quantity).join(', ')||'Order')+'</b><br><small class="order-status">'+esc(o.status)+' · '+money(o.total)+(o.scheduled_for?' · Scheduled '+esc(o.scheduled_for):'')+'</small></div><div class="order-actions">'+
+ '<button class="subtle-btn" data-track-order="'+esc(o.id)+'">Map</button>'+
  (o.status!=='Cancelled'?'<button class="subtle-btn" data-repeat="'+esc(o.id)+'">Repeat</button>':'')+
- (['PLACED','ACCEPTED','PREPARING'].includes(o.status)?'<button class="subtle-btn" data-cancel="'+esc(o.id)+'">Cancel</button>':'')+'</div></div>').join('')||'<p class="empty">No orders yet.</p>','orders');
+ (['PLACED','ACCEPTED','PREPARING'].includes(o.status)?'<button class="subtle-btn" data-cancel="'+esc(o.id)+'">Cancel</button>':'')+'</div></div><div id="order-map-slot-'+esc(o.id)+'"></div>').join('')||'<p class="empty">No orders yet.</p>','orders',true);
  const live=r.orders.find(o=>!['DELIVERED','Cancelled'].includes(o.status));
- if(live&&'EventSource' in window){
-  orderStream=new EventSource('/api/orders/'+encodeURIComponent(live.id)+'/stream');
-  orderStream.onmessage=ev=>{
-   try{
-    const upd=JSON.parse(ev.data);
-    const el=document.querySelector('[data-order-id="'+CSS.escape(upd.id)+'"] .order-status');
-    if(el)el.textContent=upd.status+' · '+money(upd.total);
-    if(['DELIVERED','Cancelled'].includes(upd.status))stopOrderStream();
-   }catch{}
-  };
-  orderStream.onerror=()=>stopOrderStream();
+ if(live){
+  renderDeliveryMap(document.getElementById('order-map-slot-'+live.id),live);
+  if('EventSource' in window){
+   orderStream=new EventSource('/api/orders/'+encodeURIComponent(live.id)+'/stream');
+   orderStream.onmessage=ev=>{
+    try{
+     const upd=JSON.parse(ev.data);
+     const el=document.querySelector('[data-order-id="'+CSS.escape(upd.id)+'"] .order-status');
+     if(el)el.textContent=upd.status+' · '+money(upd.total);
+     renderDeliveryMap(document.getElementById('order-map-slot-'+upd.id),upd);
+     if(['DELIVERED','Cancelled'].includes(upd.status))stopOrderStream();
+    }catch{}
+   };
+   orderStream.onerror=()=>stopOrderStream();
+  }
  }
 }
-function groupShareUrl(){
- const summary={names:group.names,items:s.cart.items.map(d=>({name:d.name,qty:d.quantity,price:d.price,by:group.assigned[d.id]||''}))};
- return location.origin+'/#group='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(summary)))));
-}
-function groupDialog(){
- const save=()=>localStorage.setItem('twiggy-group',JSON.stringify(group));
- const link=groupShareUrl();
- dialog('Group planning','<p class="muted">Plan a shared cart and share a read-only summary link.</p>'+
- '<form id="group-form"><label class="field">Participant name<input name="participant" maxlength="40" required></label><button class="primary">Add participant</button></form>'+
- '<p class="muted">'+esc(group.names.join(', ')||'No participants yet')+'</p>'+
- s.cart.items.map(d=>'<label class="field">'+esc(d.name)+' × '+d.quantity+'<select data-assign="'+d.id+'"><option value="">Unassigned</option>'+
- group.names.map(n=>'<option '+(group.assigned[d.id]===n?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>').join('')+
- group.names.map(n=>'<div class="summary-row"><span>'+esc(n)+'</span><b>'+money(s.cart.items.filter(d=>group.assigned[d.id]===n).reduce((a,d)=>a+d.price*d.quantity,0))+'</b></div>').join('')+
- '<div class="share-box">'+esc(link.slice(0,120))+(link.length>120?'…':'')+'</div>'+
- '<div class="dialog-actions"><button type="button" class="primary" id="copy-group-link">Copy share link</button><button type="button" class="subtle-btn" data-mode="explore">Explore dishes</button></div>','group');
- $('#dialog-body').onchange=e=>{if(e.target.dataset.assign){group.assigned[e.target.dataset.assign]=e.target.value;save();groupDialog()}};
+function groupShareUrl(gid){return location.origin+'/#group='+encodeURIComponent(gid)}
+async function groupDialog(groupId=null){
+ const gid=groupId||s.activeGroupId;
+ if(!gid){
+  dialog('Collaborative Group Order','<p class="muted">Create a shared group order link. Friends can join with their own diet &amp; allergen rules and add dishes; only you (the host) can checkout.</p>'+
+   '<form id="group-create-form"><label class="field">Group title<input name="title" value="Team Lunch" maxlength="80" required></label><label class="field">Group budget ₹<input name="budget" type="number" min="1" max="100000" value="'+(s.profile?.budget||1000)+'"></label><button class="primary">Create group session</button></form>','group');
+  return;
+ }
+ try{
+  const g=await api('/api/groups/'+encodeURIComponent(gid));
+  s.activeGroupId=g.id;localStorage.setItem('twiggy-group-id',g.id);
+  const meIn=g.participants.some(p=>p.user_id===s.profile?.id);
+  const link=groupShareUrl(g.id);
+  let html='<div class="track-meta"><b>'+esc(g.title)+' ('+esc(g.city)+')</b><span>Total: '+money(g.total)+' / '+money(g.budget)+'</span></div>';
+  html+='<div class="share-box">Invite link: '+esc(link)+'</div><div class="dialog-actions" style="margin:6px 0 12px"><button type="button" class="subtle-btn" id="copy-group-link" data-gid="'+esc(g.id)+'">Copy invite link</button><button type="button" class="subtle-btn" id="new-group-btn">New group</button></div>';
+  if(!meIn){
+   html+='<form id="group-join-form" data-gid="'+esc(g.id)+'"><label class="field">Your name<input name="name" value="'+esc(s.profile?.name||'Friend')+'" required></label><label class="field">Your diet<select name="diet">'+['veg','jain','eggetarian','nonveg'].map(d=>'<option '+(d===s.profile?.diet?'selected':'')+'>'+d+'</option>').join('')+'</select></label><label class="field">Your allergens<input name="allergens" value="'+esc((s.profile?.allergens||[]).join(', '))+'"></label><button class="primary">Join group</button></form>';
+  }else{
+   html+='<form id="group-add-form" data-gid="'+esc(g.id)+'"><label class="field">Add dish ID (from Explore)<input name="dish_id" placeholder="e.g. D0001" required></label><button class="subtle-btn">+ Add to group</button></form>';
+  }
+  html+='<h3 class="fav-section-title">Participants &amp; Bill Split (Equal: '+money(g.equal_split)+' each)</h3>';
+  html+=g.participants.map(p=>'<div class="summary-row"><span>'+esc(p.name)+(p.is_host?' (Host)':'')+' · <small>'+esc(p.diet)+'</small></span><b>'+money(p.subtotal)+'</b></div>').join('');
+  html+='<h3 class="fav-section-title">Shared Items</h3>';
+  html+=g.items.map(i=>'<div class="line-item"><div><b>'+esc(i.name)+' × '+i.quantity+'</b><br><small>Added by '+esc(i.participant_name)+' · '+esc(i.restaurant)+'</small></div><div class="order-actions"><b>'+money(i.line_total)+'</b>'+((i.user_id===s.profile?.id||g.is_host)&&!g.checked_out?'<button type="button" class="subtle-btn" data-grp-del="'+esc(i.item_id)+'" data-gid="'+esc(g.id)+'">×</button>':'')+'</div></div>').join('')||'<p class="empty">No items yet.</p>';
+  if(g.is_host&&!g.checked_out&&g.items.length){
+   html+='<div class="dialog-actions"><button type="button" class="primary" id="group-checkout" data-gid="'+esc(g.id)+'">Host Checkout →</button></div>';
+  }
+  dialog('Group Order',html,'group',true);
+ }catch(e){
+  s.activeGroupId='';localStorage.removeItem('twiggy-group-id');toast(e.message,4500);
+ }
 }
 async function showSide(kind){
  closePanels();
@@ -352,6 +440,32 @@ document.addEventListener('click',async e=>{
   if(b.id==='menu-btn'){panel('#sidebar');return}
   if(b.id==='open-cart'){panel('#cart-panel');return}
   if(b.id==='close-cart'){closePanels();return}
+  if(b.hasAttribute('data-why')){const list=b.nextElementSibling;if(list){list.hidden=!list.hidden;b.textContent=list.hidden?'Why this dish? ▾':'Why this dish? ▴'}return}
+  if(b.dataset.compare){
+   const id=b.dataset.compare;const idx=s.compare.findIndex(x=>x.id===id);
+   if(idx>=0){s.compare.splice(idx,1);b.classList.remove('active');return}
+   if(s.compare.length>=3){toast('Compare up to 3 dishes at a time');return}
+   const d=await api('/api/dish/'+encodeURIComponent(id));s.compare.push(d);b.classList.add('active');
+   if(s.compare.length>=2){
+    const rows=s.compare;
+    dialog('Dish Comparison','<table class="compare-table"><tr><th>Attribute</th>'+rows.map(x=>'<th><b>'+esc(x.name)+'</b></th>').join('')+'</tr>'+
+     '<tr><th>Price</th>'+rows.map(x=>'<td>'+money(x.price)+'</td>').join('')+'</tr>'+
+     '<tr><th>Rating</th>'+rows.map(x=>'<td>★ '+Number(x.rating).toFixed(1)+'</td>').join('')+'</tr>'+
+     '<tr><th>Spice</th>'+rows.map(x=>'<td>'+x.spice_level+'/5</td>').join('')+'</tr>'+
+     '<tr><th>Diet</th>'+rows.map(x=>'<td>'+esc(x.veg_type)+(x.jain_friendly?' (Jain)':'')+'</td>').join('')+'</tr>'+
+     '<tr><th>Allergens</th>'+rows.map(x=>'<td>'+esc(x.allergens.join(', ')||'None listed')+'</td>').join('')+'</tr>'+
+     '<tr><th>Est. ETA</th>'+rows.map(x=>'<td>'+x.eta+' min</td>').join('')+'</tr></table><div class="dialog-actions"><button type="button" class="subtle-btn" id="clear-compare">Clear comparison</button></div>','compare',true);
+   }else{toast('Select 1 more dish to compare ('+s.compare.length+'/3)')}
+   return;
+  }
+  if(b.id==='clear-compare'){s.compare=[];document.querySelectorAll('.compare-btn.active').forEach(x=>x.classList.remove('active'));$('#dialog').close();return}
+  if(b.id==='theme-toggle'){applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');return}
+  if(b.id==='apply-coupon'){await preview($('#coupon-input')?.value||null,$('#schedule-input')?.value||null);return}
+  if(b.dataset.trackOrder){const ord=await api('/api/orders/'+encodeURIComponent(b.dataset.trackOrder));renderDeliveryMap(document.getElementById('order-map-slot-'+ord.id),ord);return}
+  if(b.dataset.grpDel){await api('/api/groups/'+encodeURIComponent(b.dataset.gid)+'/items/'+encodeURIComponent(b.dataset.grpDel),'DELETE');await groupDialog(b.dataset.gid);return}
+  if(b.id==='new-group-btn'){s.activeGroupId='';localStorage.removeItem('twiggy-group-id');await groupDialog('');return}
+  if(b.id==='group-checkout'){const pv=await api('/api/groups/'+encodeURIComponent(b.dataset.gid)+'/checkout','POST');s.cart=await api('/api/cart');sync();renderPreview(pv);return}
+  if(b.id==='copy-group-link'){const u=groupShareUrl(b.dataset.gid||s.activeGroupId);if(navigator.clipboard)await navigator.clipboard.writeText(u);toast('Group invite link copied');return}
   if(b.dataset.authTab){authDialog(b.dataset.authTab);return}
   if(b.id==='account-btn'){closePanels();authDialog('login');return}
   if(b.id==='guest-btn'){await api('/api/auth/guest','POST');$('#dialog').close();await hydrateApp();toast('Signed in as local guest');return}
@@ -373,9 +487,17 @@ document.addEventListener('click',async e=>{
   if(b.id==='new-chat'){await newChat();return}
   if(b.id==='send-btn'&&controller){e.preventDefault();controller.abort();return}
   if(b.id==='preview'){await preview();return}
-  if(b.id==='place'){await api('/api/orders','POST',{confirmation_id:b.dataset.confirm,additional_confirmation:!!$('#extra-confirm')?.checked});s.cart=await api('/api/cart');sync();toast('Simulated order placed');await orders();await home();return}
+  if(b.id==='place'){
+   const placed=await api('/api/orders','POST',{confirmation_id:b.dataset.confirm,additional_confirmation:!!$('#extra-confirm')?.checked});
+   s.cart=await api('/api/cart');sync();toast('Simulated order placed');
+   if(s.mode==='chat'&&!$('#conversation').hidden){
+    const tc=document.createElement('div');tc.className='track-card';$('#chat-scroll').append(tc);
+    renderDeliveryMap(tc,placed);$('#chat-scroll').scrollTop=$('#chat-scroll').scrollHeight;
+   }
+   await orders();await home();return;
+  }
   if(b.id==='restaurants-btn'){const r=await api('/api/restaurants');s.restaurants=r.restaurants;dialog('Restaurants',r.restaurants.map(x=>'<div class="restaurant-row"><button type="button" class="restaurant-option" data-restaurant="'+esc(x.id)+'"><b>'+esc(x.name)+'</b><small>'+esc(x.cuisine)+' · ★ '+Number(x.rating).toFixed(1)+'</small></button>'+favBtn('restaurant',x.id,x.name,'fav-inline')+'</div>').join(''),'restaurants');return}
-  if(b.id==='mic-btn'){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast('Voice input is unavailable in this browser.');return}const rec=new R();rec.lang='en-IN';rec.onresult=x=>$('#chat-input').value=x.results[0][0].transcript;rec.onerror=()=>toast('Voice input unavailable.');rec.start();toast('Listening via browser speech service');return}
+  if(b.id==='mic-btn'){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast('Voice input is unavailable in this browser.');return}const rec=new R();rec.lang=(LANG_UI[s.profile?.language]||LANG_UI.English).speech;rec.onresult=x=>$('#chat-input').value=x.results[0][0].transcript;rec.onerror=()=>toast('Voice input unavailable.');rec.start();toast('Listening via browser speech service');return}
  }catch(err){toast(err.message,5200)}
 });
 $('#scrim').addEventListener('click',closePanels);
@@ -387,8 +509,12 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('submit',async e=>{
  if(e.target.id==='chat-form'){e.preventDefault();await send($('#chat-input').value)}
- if(e.target.id==='group-form'){e.preventDefault();const n=String(new FormData(e.target).get('participant')).trim();
-  if(n&&!group.names.includes(n)){group.names.push(n);localStorage.setItem('twiggy-group',JSON.stringify(group))}groupDialog();return}
+ if(e.target.id==='group-create-form'){e.preventDefault();const f=new FormData(e.target);
+  try{const g=await api('/api/groups','POST',{title:f.get('title'),budget:Number(f.get('budget'))});await groupDialog(g.id)}catch(err){toast(err.message,4500)}return}
+ if(e.target.id==='group-join-form'){e.preventDefault();const f=new FormData(e.target);const gid=e.target.dataset.gid;
+  try{await api('/api/groups/'+encodeURIComponent(gid)+'/join','POST',{name:f.get('name'),diet:f.get('diet'),allergens:String(f.get('allergens')||'').split(',').map(x=>x.trim()).filter(Boolean)});await groupDialog(gid)}catch(err){toast(err.message,4500)}return}
+ if(e.target.id==='group-add-form'){e.preventDefault();const f=new FormData(e.target);const gid=e.target.dataset.gid;
+  try{await api('/api/groups/'+encodeURIComponent(gid)+'/items','POST',{dish_id:String(f.get('dish_id')).trim(),quantity:1});await groupDialog(gid)}catch(err){toast(err.message,4500)}return}
  if(e.target.id==='login-form'){e.preventDefault();const f=new FormData(e.target);
   try{await api('/api/auth/login','POST',{email:f.get('email'),password:f.get('password')});$('#dialog').close();await hydrateApp();toast('Logged in')}catch(err){toast(err.message,4500)}return}
  if(e.target.id==='signup-form'){e.preventDefault();const f=new FormData(e.target);
@@ -425,21 +551,17 @@ setInterval(()=>{
  rail.scrollTo({left:end?0:rail.scrollLeft+(rail.firstElementChild?.offsetWidth||150)+11,behavior:'smooth'});
 },5000);
 async function init(){
+ applyTheme(localStorage.getItem('twiggy-theme')||'light');
+ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
  $('#mascot').innerHTML=mascot();$('#mini-mascot').innerHTML=mascot();$('#mic-btn').innerHTML=ico('mic');$('#search-icon').innerHTML=ico('search');
  $('#dialog').addEventListener('close',stopOrderStream);
- if(location.hash.startsWith('#group=')){
-  try{
-   const g=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(7))))));
-   dialog('Shared group order','<p class="muted">Read-only snapshot shared via link.</p>'+
-    '<p><b>Participants:</b> '+esc((g.names||[]).join(', ')||'None')+'</p>'+
-    (g.items||[]).map(i=>'<div class="line-item"><span>'+esc(i.name)+' × '+i.qty+(i.by?' ('+esc(i.by)+')':'')+'</span><b>'+money(i.price*i.qty)+'</b></div>').join(''),'shared-group');
-  }catch{}
- }
+ const hashGroup=location.hash.startsWith('#group=')?decodeURIComponent(location.hash.slice(7)):'';
  try{
   await hydrateApp();
+  if(hashGroup)await groupDialog(hashGroup);
  }catch(e){
-  if(e.status===401&&!location.hash.startsWith('#group='))authDialog('login');
-  else if(e.status!==401)toast(e.message,4500);
+  if(e.status===401)authDialog('login');
+  else toast(e.message,4500);
  }
 }
 init();

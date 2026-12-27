@@ -32,7 +32,11 @@ def main():
     host = os.getenv("TWIGGY_WEB_HOST", "127.0.0.1")
     from .catalogue import DATA
     if any(not (DATA / name).exists() for name in ("restaurants.json", "dishes.json")):
-        parser.exit(2, "Catalogue files are missing. Run python -m scripts.seed <original-zip-path> first.\n")
+        if os.getenv("TWIGGY_AUTO_SEED") == "1":
+            from scripts.seed import ensure_seeded
+            ensure_seeded()
+        else:
+            parser.exit(2, "Catalogue files are missing. Run python -m scripts.seed <original-zip-path> first.\n")
     try:
         check_port(host, args.web_port, "Web")
         if args.no_mcp:

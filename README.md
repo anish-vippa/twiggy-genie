@@ -152,7 +152,7 @@ All guardrails are enforced deterministically in `app/commerce.py` and `app/auth
 ## Verification & Evaluation Results
 
 ### Deterministic & Integration Checks (0 LLM requests)
-- **Unit, Commerce, Security & Isolation Suite** (`python -m unittest discover -s tests -v`): **45/45 passed** (`test_commerce.py`, `test_conversations.py`, `test_features.py`, `test_genie_limits.py`, `test_lifecycle.py`, `test_logic.py`, `test_retrieval_grounding.py`, `test_security_and_mcp.py`).
+- **Unit, Commerce, Security & Feature Suite** (`python -m unittest discover -s tests -v`): **48/48 passed** (`test_commerce.py`, `test_competitive_features.py`, `test_conversations.py`, `test_features.py`, `test_genie_limits.py`, `test_lifecycle.py`, `test_logic.py`, `test_retrieval_grounding.py`, `test_security_and_mcp.py`).
 - **Structured Retrieval Audit** (`python -m scripts.check_retrieval`): **528/528 passed, 0 failed** across 22 queries × 6 cities × 4 dietary/allergen profiles.
 - **External Streamable HTTP MCP Client Check** (`mcp.client.streamable_http` against `/mcp`): Verified `401` on missing/invalid tokens, `POST /api/eval/token` user isolation, tool discovery (`13` tools with typed input & output schemas), `search_restaurants → get_menu → add_to_cart → view_cart → preview_order → place_order → replay blocked → track_order → cancel_order`, and cross-user isolation.
 

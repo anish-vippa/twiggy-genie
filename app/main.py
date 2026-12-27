@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, commerce, config, conversations, favorites, genie, mcp_server, suggestions
+from . import auth, commerce, config, conversations, favorites, genie, groups, mcp_server, metrics, suggestions
 from .catalogue import CITIES, DB, connect, get_dish, profile, search, seed
 
 WEB = Path(__file__).resolve().parents[1] / "web"
@@ -29,12 +29,17 @@ _mcp_asgi = mcp_server.build_authenticated_app()
 
 @asynccontextmanager
 async def lifespan(app):
-    if not DB.exists():
+    if any(not (DB.parent / name).exists() for name in ("restaurants.json", "dishes.json")) and os.getenv("TWIGGY_AUTO_SEED") == "1":
+        from scripts.seed import ensure_seeded
+        ensure_seeded()
+    elif not DB.exists():
         seed()
     else:
         auth.initialize()
     conversations.initialize()
     favorites.initialize()
+    metrics.initialize()
+    groups.initialize()
     async with mcp_server.mcp.session_manager.run():
         yield
 
@@ -173,6 +178,27 @@ class CartChange(BaseModel):
     mode: str = "add"
 
 
+class PreviewRequest(BaseModel):
+    coupon_code: str | None = Field(default=None, max_length=32)
+    scheduled_for: str | None = Field(default=None, max_length=40)
+
+
+class GroupCreate(BaseModel):
+    title: str = Field(default="Group Order", max_length=80)
+    budget: int | None = Field(default=None, ge=1, le=100000)
+
+
+class GroupJoin(BaseModel):
+    name: str | None = Field(default=None, max_length=60)
+    diet: str | None = None
+    allergens: list[str] | None = None
+
+
+class GroupItemAdd(BaseModel):
+    dish_id: str
+    quantity: int = Field(default=1, ge=1, le=20)
+
+
 class Place(BaseModel):
     confirmation_id: str
     additional_confirmation: bool = False
@@ -193,6 +219,21 @@ def home():
 @app.get("/favicon.ico")
 def favicon():
     return FileResponse(WEB / "favicon.png", media_type="image/png")
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(WEB / "sw.js", media_type="application/javascript")
+
+
+@app.get("/metrics")
+def metrics_page():
+    return FileResponse(WEB / "metrics.html")
+
+
+@app.get("/api/metrics")
+def metrics_api():
+    return metrics.summary()
 
 
 @app.get("/api/health")
@@ -439,9 +480,47 @@ def reset_request(user=Depends(require_user)):
     return {"ok": True}
 
 
+@app.get("/api/coupons")
+def list_coupons(user=Depends(require_user)):
+    return {"coupons": [{"code": k, **v} for k, v in commerce.COUPONS.items()]}
+
+
 @app.post("/api/preview")
-def order_preview(user=Depends(require_user)):
-    return commerce.preview()
+def order_preview(body: PreviewRequest | None = None, user=Depends(require_user)):
+    return commerce.preview(
+        coupon_code=body.coupon_code if body else None,
+        scheduled_for=body.scheduled_for if body else None,
+    )
+
+
+@app.post("/api/groups")
+def group_create(body: GroupCreate, user=Depends(require_user)):
+    return groups.create_group(user, body.title, body.budget)
+
+
+@app.get("/api/groups/{group_id}")
+def group_get(group_id: str, user=Depends(require_user)):
+    return groups.get_group(group_id, user)
+
+
+@app.post("/api/groups/{group_id}/join")
+def group_join(group_id: str, body: GroupJoin, user=Depends(require_user)):
+    return groups.join_group(group_id, user, body.name, body.diet, body.allergens)
+
+
+@app.post("/api/groups/{group_id}/items")
+def group_add_item(group_id: str, body: GroupItemAdd, user=Depends(require_user)):
+    return groups.add_group_item(group_id, user, body.dish_id, body.quantity)
+
+
+@app.delete("/api/groups/{group_id}/items/{item_id}")
+def group_remove_item(group_id: str, item_id: str, user=Depends(require_user)):
+    return groups.remove_group_item(group_id, user, item_id)
+
+
+@app.post("/api/groups/{group_id}/checkout")
+def group_checkout(group_id: str, user=Depends(require_user)):
+    return groups.checkout_group(group_id, user)
 
 
 @app.post("/api/orders")

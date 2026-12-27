@@ -18,6 +18,7 @@ class SearchDishesOut(TypedDict):
     dishes: NotRequired[list[dict[str, Any]] | None]
     quantity: NotRequired[int | None]
     empty_reason: NotRequired[str | None]
+    alternatives: NotRequired[dict[str, Any] | None]
     error: NotRequired[ToolErrorInfo | None]
 
 
@@ -57,6 +58,9 @@ class PreviewOut(TypedDict):
     additional_confirmation: NotRequired[bool | None]
     items: NotRequired[list[dict[str, Any]] | None]
     subtotal: NotRequired[int | None]
+    discount: NotRequired[int | None]
+    coupon_code: NotRequired[str | None]
+    scheduled_for: NotRequired[str | None]
     delivery: NotRequired[int | None]
     total: NotRequired[int | None]
     budget: NotRequired[int | None]
@@ -70,6 +74,17 @@ class OrderOut(TypedDict):
     created: NotRequired[float | None]
     status: NotRequired[str | None]
     timeline: NotRequired[list[str] | None]
+    restaurant_lat: NotRequired[float | None]
+    restaurant_lng: NotRequired[float | None]
+    delivery_lat: NotRequired[float | None]
+    delivery_lng: NotRequired[float | None]
+    city: NotRequired[str | None]
+    location_estimated: NotRequired[bool | None]
+    rider_progress: NotRequired[float | None]
+    estimated_remaining_minutes: NotRequired[int | None]
+    discount: NotRequired[int | None]
+    coupon_code: NotRequired[str | None]
+    scheduled_for: NotRequired[str | None]
     items: NotRequired[list[dict[str, Any]] | None]
     subtotal: NotRequired[int | None]
     delivery: NotRequired[int | None]
@@ -90,7 +105,7 @@ from .commerce import RuleError, cancel, change_cart, orders, place, preview, tr
 from .commerce import clear_cart as clear_cart_impl
 from .commerce import repeat_order as repeat_order_impl
 from .commerce import view_cart as view_cart_impl
-from .retrieval import explain_empty_search, normalize
+from .retrieval import explain_empty_search, normalize, smart_alternatives
 from .retrieval import search_dishes as retrieve_dishes
 from .semantics import base_name
 
@@ -145,6 +160,9 @@ def search_dishes(query: str, city: str | None = None, cuisine: str | None = Non
         payload["empty_reason"] = explain_empty_search(
             query, city=city, cuisine=cuisine, max_price=max_price, diet=diet, exclude=exclude,
             min_spice=min_spice, max_spice=max_spice, max_eta=max_eta, servings=servings, open_only=open_only)
+        alts = smart_alternatives(query, city=city, max_price=max_price, diet=diet, exclude=exclude)
+        if alts:
+            payload["alternatives"] = alts
     return payload
 
 

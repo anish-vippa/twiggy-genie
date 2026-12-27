@@ -98,6 +98,55 @@ def name_match(query, names):
     return (best_name if best >= 0.84 else None), best, False
 
 
+def explain_dish(d: dict, p: dict, *, query: str = "", min_spice: int | None = None,
+                 max_eta: int | None = None, ordered_ids: set[str] | None = None) -> list[str]:
+    """Compute factual, non-fabricated reasons why a dish matched the user's request/profile."""
+    reasons = []
+    if d.get("cuisine") and query and normalize(d["cuisine"]) in normalize(query):
+        reasons.append(f"Matches {d['cuisine']} cuisine")
+    if d["price"] <= p["budget"]:
+        reasons.append(f"Within your ₹{p['budget']} budget (₹{d['price']})")
+    reasons.append(f"Compatible with {p['diet']} diet")
+    if p.get("allergens"):
+        reasons.append(f"No listed {', '.join(p['allergens'])} allergen")
+    else:
+        reasons.append("No listed conflicting allergens")
+    if min_spice and d["spice_level"] >= min_spice:
+        reasons.append(f"Matches spice preference ({d['spice_level']}/5)")
+    if max_eta and d["eta"] <= max_eta:
+        reasons.append(f"ETA {d['eta']} min within {max_eta} min")
+    elif d.get("eta"):
+        reasons.append(f"Estimated delivery {d['eta']} min")
+    if ordered_ids and d["id"] in ordered_ids:
+        reasons.append("Previously ordered favourite")
+    return reasons[:5]
+
+
+def smart_alternatives(query: str, *, city: str | None = None, max_price: int | None = None,
+                       diet: str | None = None, exclude: list[str] | None = None,
+                       p: dict | None = None) -> dict:
+    """Return safe deterministic alternatives when a strict search returns 0 results."""
+    p = p or profile()
+    city = city or p["city"]
+    blocked = {canonical(x) for x in (exclude or [])} | excluded_allergens(query)
+    with connect() as db:
+        rows = db.execute(JOIN + " WHERE r.city=? AND r.is_open=1", (city,)).fetchall()
+    eligible = [dish_row(r, {**p, "city": city}) for r in rows]
+    safe = [d for d in eligible if compatible(d, p, blocked)
+            and (not diet or compatible(d, {**p, "diet": diet}, blocked))]
+    if not safe:
+        return {}
+    cheapest = min(safe, key=lambda d: (d["price"], -d["rating"]))
+    fastest = min(safe, key=lambda d: (d["eta"], d["price"]))
+    alts = {
+        "cheapest_safe": {"id": cheapest["id"], "name": cheapest["name"], "price": cheapest["price"], "eta": cheapest["eta"]},
+        "fastest_safe": {"id": fastest["id"], "name": fastest["name"], "price": fastest["price"], "eta": fastest["eta"]},
+    }
+    if max_price is not None and cheapest["price"] > max_price:
+        alts["extra_budget_needed"] = cheapest["price"] - max_price
+    return alts
+
+
 def _sort_key(item, preference):
     relevance, d, _ = item
     rel_key = tuple(-n for n in relevance)
@@ -241,7 +290,9 @@ def search_dishes(query, *, city=None, cuisine=None, max_price=None, diet=None, 
         if key in seen:
             continue
         seen.add(key)
-        results.append({**dish, **meta, "retrieval": {"match": "exact" if named and exact else
+        results.append({**dish, **meta,
+                        "reasons": explain_dish(dish, p, query=query, min_spice=min_spice, max_eta=max_eta),
+                        "retrieval": {"match": "exact" if named and exact else
                         "fuzzy" if named else "category" if concepts else "structured"}})
         if len(results) >= max(1, min(limit, 20)):
             break

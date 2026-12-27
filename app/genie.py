@@ -10,7 +10,7 @@ from google.genai import types
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-from . import commerce
+from . import commerce, metrics
 from . import config as app_config
 from .catalogue import profile
 from .llm_providers import _to_openai_tools, call_groq_chat
@@ -306,6 +306,8 @@ async def respond(text, context, last_dish, bearer_token=None):
     servings = min(20, numbers.get(count[1].lower(), int(count[1]) if count[1].isdigit() else 1)) if count else 1
     reply = {"message": "", "context": state}
     usage = dict.fromkeys(("input_tokens", "output_tokens", "thinking_tokens", "cached_tokens", "model_requests"), 0)
+    turn_started = time.perf_counter()
+    tool_call_count = 0
     client = None
     listing = None
     mcp_headers = {"Authorization": f"Bearer {bearer_token}"} if bearer_token else {}
@@ -437,6 +439,7 @@ async def respond(text, context, last_dish, bearer_token=None):
                             result = read_cache[change_key]
                         else:
                             yield event("tool", name=call.name, arguments=arguments)
+                            tool_call_count += 1
                             result = tool_data(await session.call_tool(call.name, arguments))
                             if read_only:
                                 read_cache[change_key] = result
@@ -462,8 +465,10 @@ async def respond(text, context, last_dish, bearer_token=None):
                                             "quantity": result.get("quantity", 1)}
                             if "restaurants" in result:
                                 model_result["restaurants"] = result["restaurants"]
-                            if result.get("empty_reason"):
+                            if "empty_reason" in result:
                                 model_result["empty_reason"] = result["empty_reason"]
+                            if "alternatives" in result:
+                                model_result["alternatives"] = result["alternatives"]
                         parts.append(types.Part.from_function_response(name=call.name, response=model_result))
                         if result.get("error"):
                             if call.name in ("add_to_cart", "update_cart", "repeat_order", "clear_cart"):
@@ -480,6 +485,8 @@ async def respond(text, context, last_dish, bearer_token=None):
                                 detail = {"arguments": arguments, "matches": len(result["dishes"])}
                                 if result.get("empty_reason"):
                                     detail["empty_reason"] = result["empty_reason"]
+                                if result.get("alternatives"):
+                                    detail["alternatives"] = result["alternatives"]
                                 search_details.append(detail)
                             for dish in result.get("dishes", []):
                                 available[dish["id"]] = (dish, max(servings, result.get("quantity", 1)))
@@ -568,6 +575,14 @@ async def respond(text, context, last_dish, bearer_token=None):
                     history = []
                 state["history"] = (history + [{"role": "user", "text": text},
                                                {"role": "model", "text": reply["message"]}])[-16:]
+                metrics.record(
+                    "llm_turn",
+                    latency_ms=(time.perf_counter() - turn_started) * 1000.0,
+                    tool_calls=tool_call_count,
+                    model_requests=usage["model_requests"],
+                    input_tokens=usage["input_tokens"],
+                    output_tokens=usage["output_tokens"],
+                )
                 yield event("reply", data=reply)
     except Exception as exc:
         # Optional Groq fallback for quota exhaustion / outage ONLY when no uncertain mutation occurred.

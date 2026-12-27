@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08271d">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <title>Twiggy Genie · Metrics &amp; Evaluation Dashboard</title>
+  <style>
+    :root{--forest:#08271d;--primary:#0b3d2b;--active:#236b45;--paper:#f7f7ee;--white:#fffef8;--sage:#e2eedc;--ink:#102820;--muted:#5c6b62;--line:#dce3d5}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--paper);color:var(--ink)}
+    header{background:var(--forest);color:#f4f8ed;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+    .brand img{width:40px;height:40px;border-radius:10px;background:#fff;padding:2px;object-fit:contain}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid #3c6552;background:#153b2c;color:#f7f7ee;border-radius:10px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}
+    .btn.primary{background:var(--active);border-color:var(--active)}
+    main{max-width:1240px;margin:0 auto;padding:22px 20px 44px}
+    h2{font-size:19px;margin:24px 0 10px;letter-spacing:-.4px;display:flex;align-items:center;gap:8px}
+    .tag{font-size:11px;font-weight:700;background:var(--sage);color:var(--primary);padding:3px 9px;border-radius:12px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 6px #183a200c}
+    .card small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+    .card b{font-size:24px;letter-spacing:-.5px;color:var(--primary)}
+    .card span{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+    .bar-row{display:grid;grid-template-columns:160px 1fr 48px;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+    .bar-track{height:10px;background:var(--sage);border-radius:8px;overflow:hidden}
+    .bar-fill{height:100%;background:var(--active);border-radius:8px}
+    .eval-dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .dot{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#e4f2e1;color:#14532d;border:1px solid #b9dbb3}
+    .dot.fail{background:#fbe4df;color:#991b1b;border-color:#f3b8ae}
+    .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/assets/logo.jpg" alt="Twiggy Genie"><div><b>Twiggy Genie · Metrics</b><br><small style="opacity:.8">Live Guardrails &amp; Evaluation Dashboard</small></div></a>
+    <div class="actions">
+      <button class="btn" id="refresh-btn">↻ Refresh</button>
+      <button class="btn primary" id="download-btn">⬇ Download Sanitized JSON</button>
+      <a class="btn" href="/">← Back to App</a>
+    </div>
+  </header>
+  <main>
+    <h2>Historical Evaluation Report <span class="tag" id="eval-source">Loading…</span></h2>
+    <div class="grid" id="eval-kpis"></div>
+    <div class="split">
+      <div class="card"><small>40-Intent Evaluation Breakdown (Green = Pass, Red = Fail)</small><div class="eval-dots" id="eval-dots"></div><p class="note" id="eval-note"></p></div>
+      <div class="card"><small>Deterministic Retrieval &amp; Provider Status</small><div id="retrieval-box"></div></div>
+    </div>
+    <h2>Live Application Metrics <span class="tag">Runtime SQLite Telemetry (No PII)</span></h2>
+    <div class="grid" id="live-kpis"></div>
+    <div class="split">
+      <div class="card"><small>Safety Guardrails Prevented (Live Runtime)</small><div id="guardrail-bars"></div></div>
+      <div class="card"><small>Order Lifecycle Statistics</small><div id="order-bars"></div></div>
+    </div>
+  </main>
+  <script>
+    let latestData = null;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const kpi = (label, val, sub='') => `<div class="card"><small>${esc(label)}</small><b>${esc(val)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+    function bar(label, val, max) {
+      const pct = max > 0 ? Math.min(100, Math.round((val / max) * 100)) : 0;
+      return `<div class="bar-row"><span>${esc(label)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><b>${val}</b></div>`;
+    }
+    async function load() {
+      const r = await fetch('/api/metrics');
+      const d = await r.json();
+      latestData = d;
+      const ev = d.historical_evaluation || {};
+      const lv = d.live || {};
+      document.getElementById('eval-source').textContent = ev.available ? `${ev.source} · ${ev.model || 'gemini'}` : 'No report found';
+      document.getElementById('eval-kpis').innerHTML = ev.available ? [
+        kpi('Evaluation Success Rate', `${ev.success_rate_pct}%`, `${ev.passed} / ${ev.scenarios} passed`),
+        kpi('Constraint Violations', ev.constraint_violations, 'Diet, allergen & budget checks'),
+        kpi('Mean / P50 / P95 Latency', `${Math.round(ev.mean_latency_ms)} ms`, `P50: ${Math.round(ev.p50_latency_ms)} ms · P95: ${Math.round(ev.p95_latency_ms)} ms`),
+        kpi('Avg MCP Tool Calls', ev.mean_tool_calls, `Est. cost: $${ev.estimated_cost_usd} (${ev.usage?.model_requests || 0} reqs)`),
+      ].join('') : kpi('Historical Evaluation', 'N/A', 'Run scripts/agent_eval.py --live');
+
+      document.getElementById('eval-dots').innerHTML = (ev.breakdown || []).map(x =>
+        `<span class="dot ${x.passed ? '' : 'fail'}" title="Intent #${x.id}${x.error ? ' · ' + esc(x.error) : ''}">${x.id}</span>`
+      ).join('');
+      document.getElementById('eval-note').textContent = ev.available
+        ? `Recorded ${ev.timestamp_utc || ''}. Historical evaluation is clearly separated from live runtime counters below.`
+        : '';
+
+      const ret = ev.retrieval_audit || {};
+      const prov = lv.providers || {};
+      document.getElementById('retrieval-box').innerHTML = [
+        bar('Retrieval Audit Passed', ret.passed_cases || 0, ret.cases || 528),
+        `<p class="note"><b>Primary LLM:</b> ${esc(prov.primary)} (${esc(prov.gemini_model)}) · ${prov.gemini_configured ? 'Configured ✓' : 'Not configured'}</p>`,
+        `<p class="note"><b>Fallback LLM:</b> ${esc(prov.fallback_provider || 'None')} · ${prov.groq_configured ? 'Configured' : 'Inactive'}</p>`,
+        `<p class="note">${esc(prov.quota_note || '')}</p>`,
+      ].join('');
+
+      document.getElementById('live-kpis').innerHTML = [
+        kpi('Live LLM Requests', lv.llm_requests ?? 0, `${lv.llm_turns ?? 0} turns · Est. $${lv.estimated_cost_usd ?? 0}`),
+        kpi('Live Mean Latency', `${Math.round(lv.mean_latency_ms || 0)} ms`, `P50: ${Math.round(lv.p50_latency_ms || 0)} ms · P95: ${Math.round(lv.p95_latency_ms || 0)} ms`),
+        kpi('Live Avg MCP Tool Calls', lv.mean_tool_calls ?? 0, `${lv.input_tokens ?? 0} in / ${lv.output_tokens ?? 0} out tokens`),
+        kpi('Guardrails Triggered', lv.guardrails?.total_prevented ?? 0, 'Blocked deterministically in backend'),
+      ].join('');
+
+      const g = lv.guardrails || {};
+      const gMax = Math.max(1, g.allergen_conflicts_prevented || 0, g.dietary_conflicts_prevented || 0, g.budget_violations_prevented || 0, g.invalid_confirmations_rejected || 0, g.closed_restaurant_blocks || 0);
+      document.getElementById('guardrail-bars').innerHTML = [
+        bar('Allergen / Diet Blocks', (g.allergen_conflicts_prevented || 0) + (g.dietary_conflicts_prevented || 0), gMax),
+        bar('Budget Violations', g.budget_violations_prevented || 0, gMax),
+        bar('Confirm / Cart Rejects', g.invalid_confirmations_rejected || 0, gMax),
+        bar('Closed Restaurants', g.closed_restaurant_blocks || 0, gMax),
+      ].join('');
+
+      const o = lv.orders || {};
+      const oMax = Math.max(1, o.total || 0);
+      document.getElementById('order-bars').innerHTML = [
+        bar('Total Orders', o.total || 0, oMax),
+        bar('Active / In-Progress', o.active || 0, oMax),
+        bar('Delivered', o.delivered || 0, oMax),
+        bar('Cancelled', o.cancelled || 0, oMax),
+      ].join('');
+    }
+    document.getElementById('refresh-btn').onclick = load;
+    document.getElementById('download-btn').onclick = () => {
+      if (!latestData) return;
+      const blob = new Blob([JSON.stringify(latestData, null, 2)], {type: 'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'twiggy-genie-metrics.json';
+      a.click();
+    };
+    load();
+  </script>
+</body>
+</html>

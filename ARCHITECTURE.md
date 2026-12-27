@@ -31,7 +31,7 @@ flowchart LR
 ## 3. Database Schema (SQLite, WAL + Foreign Keys)
 - **Catalogue (read-only after seed):** `restaurants` (120 rows), `dishes` (3,000 rows, indexed on `restaurant_id`).
 - **Auth & Profiles:** `users`, `sessions` (indexed on `user_id`).
-- **Isolated User State:** `cart_items(user_id, dish_id, quantity)`, `user_rules(user_id, rules)`, `user_state(user_id, active_conversation_id)`, `previews(id, snapshot, created, used, user_id)`, `orders(id, snapshot, created, cancelled, user_id)`, `favorites(profile_id, kind, item_id)`, `conversations(id, created, user_id)`, `conversation_turns(id, conversation_id, prompt, reply)`.
+- **Isolated User State:** `cart_items(user_id, dish_id, quantity)`, `user_rules(user_id, rules)`, `user_state(user_id, active_conversation_id)`, `previews(id, snapshot, created, used, user_id)`, `orders(id, snapshot, created, cancelled, user_id)`, `favorites(profile_id, kind, item_id)`, `conversations(id, created, user_id)`, `conversation_turns(id, conversation_id, prompt, reply)`, `group_sessions`, `group_participants`, `group_items`, and `metric_events`.
 
 ## 4. Commerce, ETA & Confirmation Lifecycle (`app/commerce.py`)
 - **ETA:** Haversine distance from city centre to restaurant `(lat, lng)` at 20 km/h (`max(5, ceil(km / 20 * 60))`) plus `prep_minutes`.

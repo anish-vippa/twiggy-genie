@@ -2,6 +2,7 @@ import json
 import time
 import uuid
 
+from . import metrics
 from .catalogue import (
     ALLERGENS,
     CITIES,
@@ -12,11 +13,21 @@ from .catalogue import (
     profile,
 )
 
+COUPONS = {
+    "TWIGGY50": {"type": "flat", "value": 50, "min_total": 250, "label": "₹50 off orders ₹250+"},
+    "WELCOME100": {"type": "flat", "value": 100, "min_total": 500, "label": "₹100 off orders ₹500+"},
+    "SPICY20": {"type": "percent", "value": 20, "max_discount": 150, "min_total": 200, "label": "20% off up to ₹150"},
+}
+
 
 class RuleError(Exception):
     def __init__(self, code, message, **details):
         super().__init__(message)
         self.code, self.message, self.details = code, message, details
+        if code in ("ALLERGEN_CONFLICT", "DIET_CONFLICT", "DIET_OR_ALLERGEN_CONFLICT",
+                    "BUDGET_EXCEEDED", "CONFIRMATION_INVALID", "CONFIRMATION_REQUIRED",
+                    "RESTAURANT_CLOSED", "CART_CONFLICT"):
+            metrics.record("guardrail_block", code)
 
     def as_dict(self):
         return {"code": self.code, "message": self.message, "details": self.details}
@@ -275,20 +286,47 @@ def snapshot(db, p):
     return {"cart": c, "profile": p}
 
 
-def preview():
+def compute_discount(subtotal: int, coupon_code: str | None) -> tuple[str | None, int]:
+    if not coupon_code:
+        return None, 0
+    code = coupon_code.strip().upper()
+    spec = COUPONS.get(code)
+    if not spec:
+        raise RuleError("INVALID_COUPON", f"Coupon '{code}' is invalid or expired.", coupon=code)
+    if subtotal < spec["min_total"]:
+        raise RuleError("COUPON_MIN_NOT_MET",
+                        f"Coupon {code} requires a minimum subtotal of ₹{spec['min_total']}.",
+                        coupon=code, min_total=spec["min_total"], subtotal=subtotal)
+    if spec["type"] == "flat":
+        disc = min(subtotal, spec["value"])
+    else:
+        disc = min(spec["max_discount"], (subtotal * spec["value"]) // 100)
+    return code, int(disc)
+
+
+def preview(coupon_code: str | None = None, scheduled_for: str | None = None):
     uid = _active_uid()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        s = snapshot(db, profile())
+        p = profile()
+        s = snapshot(db, p)
+        code, discount = compute_discount(s["cart"]["subtotal"], coupon_code)
+        final_total = max(0, s["cart"]["subtotal"] - discount)
+        cart_snap = {**s["cart"], "discount": discount, "coupon_code": code,
+                     "total": final_total, "within_budget": final_total <= p["budget"]}
+        if scheduled_for:
+            scheduled_for = scheduled_for.strip()[:40]
+            cart_snap["scheduled_for"] = scheduled_for
+        snap_payload = {"cart": cart_snap, "profile": p}
         ident = str(uuid.uuid4())
         created = time.time()
         if _use_multiuser(db):
             db.execute("INSERT INTO previews(id,snapshot,created,used,user_id) VALUES (?,?,?,0,?)",
-                       (ident, json.dumps(s, sort_keys=True), created, uid))
+                       (ident, json.dumps(snap_payload, sort_keys=True), created, uid))
         else:
-            db.execute("INSERT INTO previews VALUES (?,?,?,0)", (ident, json.dumps(s, sort_keys=True), created))
+            db.execute("INSERT INTO previews VALUES (?,?,?,0)", (ident, json.dumps(snap_payload, sort_keys=True), created))
         return {"confirmation_id": ident, "expires_at": created + 600,
-                **s["cart"], "additional_confirmation": s["cart"]["total"] > 2000}
+                **cart_snap, "additional_confirmation": final_total > 2000}
 
 
 def place(confirmation_id, additional_confirmation=False):
@@ -300,10 +338,19 @@ def place(confirmation_id, additional_confirmation=False):
                if multi else db.execute("SELECT * FROM previews WHERE id=?", (confirmation_id,)).fetchone())
         if not row or row["used"] or time.time() - row["created"] > 600:
             raise RuleError("CONFIRMATION_INVALID", "Please preview the order again.")
+        saved_snap = json.loads(row["snapshot"])
+        saved_cart = saved_snap["cart"]
         s = snapshot(db, profile())
-        if json.dumps(s, sort_keys=True) != row["snapshot"]:
+        # Verify current cart items & profile match snapshot (allowing applied coupon discount in saved_cart)
+        code, discount = compute_discount(s["cart"]["subtotal"], saved_cart.get("coupon_code"))
+        expected_total = max(0, s["cart"]["subtotal"] - discount)
+        expected_cart = {**s["cart"], "discount": discount, "coupon_code": code,
+                         "total": expected_total, "within_budget": expected_total <= s["profile"]["budget"]}
+        if saved_cart.get("scheduled_for"):
+            expected_cart["scheduled_for"] = saved_cart["scheduled_for"]
+        if json.dumps({"cart": expected_cart, "profile": s["profile"]}, sort_keys=True) != json.dumps(saved_snap, sort_keys=True):
             raise RuleError("CART_CONFLICT", "Your cart or profile changed. Preview again.")
-        if s["cart"]["total"] > 2000 and not additional_confirmation:
+        if expected_total > 2000 and not additional_confirmation:
             raise RuleError("CONFIRMATION_REQUIRED", "Confirm the high-value order a second time.")
         ident = str(uuid.uuid4())
         if multi:
@@ -315,6 +362,7 @@ def place(confirmation_id, additional_confirmation=False):
             db.execute("INSERT INTO orders VALUES (?,?,?,0)", (ident, row["snapshot"], time.time()))
             db.execute("UPDATE previews SET used=1 WHERE id=?", (confirmation_id,))
             db.execute("DELETE FROM cart")
+        metrics.record("order_placed")
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (ident,)).fetchone())
 
 
@@ -325,11 +373,42 @@ STAGES = [(0, "PLACED"), (30, "ACCEPTED"), (60, "PREPARING"),
 def order_details(row):
     if not row:
         raise RuleError("ORDER_NOT_FOUND", "Order not found.")
+    snap = json.loads(row["snapshot"])
+    cart_data = snap["cart"]
+    prof = snap.get("profile", {})
+    city = prof.get("city") or (cart_data["items"][0]["city"] if cart_data.get("items") else "Bengaluru")
+    dest_lat, dest_lng = CITIES.get(city, CITIES["Bengaluru"])
+    rest_lat = cart_data["items"][0].get("lat") if cart_data.get("items") else dest_lat
+    rest_lng = cart_data["items"][0].get("lng") if cart_data.get("items") else dest_lng
     elapsed = max(0, time.time() - row["created"])
     stage = "Cancelled" if row["cancelled"] else next(label for t, label in reversed(STAGES) if elapsed >= t)
-    return {"id": row["id"], "created": row["created"], "status": stage,
-            "timeline": [label for t, label in STAGES if elapsed >= t] if not row["cancelled"] else ["Cancelled"],
-            **json.loads(row["snapshot"])["cart"]}
+    if row["cancelled"]:
+        progress = 0.0
+        rem_min = 0
+    elif stage == "DELIVERED":
+        progress = 1.0
+        rem_min = 0
+    elif stage == "OUT_FOR_DELIVERY":
+        progress = min(0.98, max(0.05, (elapsed - 180) / (600 - 180)))
+        rem_min = max(1, round((cart_data.get("eta", 25)) * (1.0 - progress)))
+    else:
+        progress = 0.0
+        rem_min = max(1, int(cart_data.get("eta", 25) - (elapsed / 60)))
+    return {
+        "id": row["id"],
+        "created": row["created"],
+        "status": stage,
+        "timeline": [label for t, label in STAGES if elapsed >= t] if not row["cancelled"] else ["Cancelled"],
+        "restaurant_lat": rest_lat,
+        "restaurant_lng": rest_lng,
+        "delivery_lat": dest_lat,
+        "delivery_lng": dest_lng,
+        "city": city,
+        "location_estimated": not bool(prof.get("address")),
+        "rider_progress": round(progress, 3),
+        "estimated_remaining_minutes": rem_min,
+        **cart_data,
+    }
 
 
 def track(order_id):
@@ -362,4 +441,5 @@ def cancel(order_id):
             db.execute("UPDATE orders SET cancelled=1 WHERE id=? AND user_id=?", (order_id, uid))
         else:
             db.execute("UPDATE orders SET cancelled=1 WHERE id=?", (order_id,))
+        metrics.record("order_cancelled")
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
