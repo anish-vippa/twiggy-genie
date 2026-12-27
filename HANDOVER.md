@@ -36,8 +36,8 @@ AccioJob India AI Open (Round 2 — AI Engineer Build): AI-powered food ordering
 - **Evaluator Token:** `POST https://twiggy-genie-r59m.onrender.com/api/eval/token`
 
 ## Pending / Remaining Items
-- Verify Render auto-redeploy after latest push (`ui.js` 401/session-expiry UX fix, `sw.js` network-first assets, `Dockerfile` `reports/` copy).
-- Optional: Run `.\.venv\Scripts\python.exe -m scripts.agent_eval --live --limit 40 --delay 4.5` when ready to record a fresh post-auth 40-intent live report.
+- Final documentation commit pushed and verified on Render + GitHub Actions.
+- Optional: Run `.\.venv\Scripts\python.exe -m scripts.agent_eval --live --limit 40 --delay 4.5` when ready to record a fresh 40-intent post-`vague_open` report.
 
 ## Startup Command (PowerShell)
 ```powershell

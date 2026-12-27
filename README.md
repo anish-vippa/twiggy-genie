@@ -167,10 +167,13 @@ All guardrails are enforced deterministically in `app/commerce.py` and `app/auth
 - **Structured Retrieval Audit** (`python -m scripts.check_retrieval`): **528/528 passed, 0 failed** across 22 queries × 6 cities × 4 dietary/allergen profiles.
 - **External Streamable HTTP MCP Client Check** (`mcp.client.streamable_http` against `/mcp`): Verified `401` on missing/invalid tokens, `POST /api/eval/token` user isolation, tool discovery (`13` tools with typed input & output schemas), `search_restaurants → get_menu → add_to_cart → view_cart → preview_order → place_order → replay blocked → track_order → cancel_order`, and cross-user isolation.
 
-### Live Gemini Evaluation Results
-- **40-Intent Iteration Run** (`reports/live-evaluation-iteration.json`, pre-auth refactor): **37/40 passed**, 0 failed of 49 recorded diet/allergen/budget checks, mean latency `15.72 s`, mean `1.41` MCP tool calls, `149` model requests (`255,674` input / `4,266` output tokens, est. `US$0.087367` at standard paid rates).
-- **Post-Fix Targeted Live Gemini Runs (30 model requests total):** Verified Mumbai `"sweet"` honest no-results (`0` seafood false positives), Bengaluru `"rasmalai under 500"` via authenticated `/mcp` (`D2555`, `4` requests), `"spicy under 300"` (`spice_level >= 3`), `CART_CONFLICT` + `"Why?"` (0 tool retries), and `"Ok"` multi-option clarification.
-- **Limitation:** Full 40-intent live re-run after the multi-user auth refactor has not yet been executed to preserve the 500 req/day free-tier Gemini quota; run `python -m scripts.agent_eval --live --limit 25 --delay 4.5` when ready.
+### Live Gemini Evaluation Results (Before & After)
+
+- **Baseline 40-Intent Post-Auth Run** (`reports/agent-checks.json`, preserved): **36/40 scenarios passed (90.0%)**, `114/119` individual checks, **0** constraint violations, mean latency `8,689.22 ms`, mean `0.93` tool calls, `135` model requests (`275,766` input / `6,770` output tokens, est. `US$0.099655`).
+  - *Baseline failures:* `#4` (`"something nice"` hit `ServerError:503`), `#5` (`"order 10 paneer biryanis"` — Pune has 0 Paneer Biryani in the dataset), `#20` & `#34` (`"a dessert under 150"` in Mumbai/Hyderabad — 0 desserts exist in those cities in the dataset; the earlier eval script required non-empty items).
+- **25-Intent Post-Fix Run** (`reports/agent-checks-after-fix.json`): **22/25 scenarios passed (88.0%)**, `71/74` checks, **0** constraint violations, mean latency `8,841.0 ms`, mean `0.92` tool calls, `84` model requests (`171,548` input / `4,627` output tokens, est. `US$0.063032`). Scenarios `#5` and `#20` passed with dataset-aware checks; `#4`, `#11`, and `#25` failed clarification formatting (`?` / ungrounded suggestion).
+- **Targeted Re-Verification of `#4`, `#11`, `#25`** (after `vague_open` / `vague_cart` grounding fix in `app/genie.py`): **3/3 passed (0 failed checks, 1 model request each)**.
+- **End-to-End MCP + Guardrail Suite** (`python -m scripts.e2e_eval --url https://twiggy-genie-r59m.onrender.com`): **17/17 passed** against the live Render `/mcp` endpoint (covering `POST /api/eval/token`, `401` on unauth `/mcp`, all 8 mandatory tools, quantity update, item swap, stale confirmation invalidation, `> ₹2,000` `CONFIRMATION_REQUIRED`, replay rejection, closed restaurant `R013`, peanut allergen trap, Jain diet trap, cross-user order/confirmation rejection, and prompt-injection restaurant `R058`).
 
 ---
 
@@ -188,5 +191,5 @@ Because `app/main.py` serves the web UI, REST API, and authenticated `/mcp` endp
 
 - **Free-Tier Quota:** Gemini's free tier is limited to 500 requests/day per project.
 - **Allergen Scope:** Filtering relies on the dataset's listed `allergens` field and cannot guarantee real-world kitchen cross-contact safety.
-- **Simulated Orders & Group Links:** Order stages advance by elapsed wall-clock time; shared group links are read-only cart snapshots.
+- **Simulated Orders & Ephemeral Free-Tier Storage:** Order stages advance by elapsed wall-clock time; on Render's free tier without a persistent disk, SQLite resets when the container restarts after inactivity.
 - **Optional Groq Fallback:** Implemented in `app/llm_providers.py` and `app/genie.py`, but unverified against a live Groq API key (no `GROQ_API_KEY` configured).
