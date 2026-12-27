@@ -23,6 +23,9 @@ AccioJob India AI Open (Round 2 — AI Engineer Build): AI-powered food ordering
 ## Test Commands & Latest Results
 - `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` → **48/48 OK**
 - `.\.venv\Scripts\python.exe -m scripts.check_retrieval` → **528/528 OK**
+- `.\.venv\Scripts\python.exe -m scripts.e2e_eval --url https://twiggy-genie-r59m.onrender.com` → **17/17 OK**
+- Baseline 40-intent eval (`reports/agent-checks.json`): **36/40** (0 constraint violations, $0.099655)
+- Post-fix 25-intent eval (`reports/agent-checks-after-fix.json`): **22/25** (0 constraint violations, $0.063032), followed by **3/3** live pass on `#4`, `#11`, `#25` after `vague_open`/`vague_cart` grounding fix.
 - `node --check web/ui.js; node --check web/art.js; node --check web/sw.js` → **OK**
 - `.\.venv\Scripts\python.exe -m compileall -q app scripts tests` → **OK**
 

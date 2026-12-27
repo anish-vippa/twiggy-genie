@@ -1,0 +1,1134 @@
+{
+  "mode": "live Gemini and MCP",
+  "model": "gemini-3.5-flash-lite",
+  "timestamp_utc": "2026-12-27T14:08:42Z",
+  "limitations": "Partial assertions only. No order placement. Token estimates exclude failed calls.",
+  "scenarios": 25,
+  "planned_scenarios": 25,
+  "failed_checks": 3,
+  "mean_latency_ms": 8841.0,
+  "mean_tool_calls": 0.92,
+  "results": [
+    {
+      "id": 1,
+      "prompt": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "checks": {
+        "response_available": true,
+        "spice_relevance": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true,
+        "preview_or_clarification": true
+      },
+      "message": "Here are some spicy vegetarian options under 300 with an ETA under 30 minutes and no peanuts: 1. Mysore Masala Dosa (Regular) from Sweet Corner 85 - priced at 272, vegetarian, highly spicy (spice level 4), arrives in 20 minutes, and has no peanuts. 2. Kadai Paneer (Regular) from Tadka Cafe 73 - priced at 272, vegetarian, highly spicy (spice level 4), arrives in 28 minutes, and has no peanuts. 3. Chole Bhature (Special) from Dosa Junction 97 - priced at 286, vegetarian, highly spicy (spice level 4), arrives in 26 minutes, and has no peanuts. 4. Pani Puri (Regular) from Urban Junction 109 - priced at 92, vegetarian, spicy (spice level 3), arrives in 22 minutes, and has no peanuts. 5. Pav Bhaji (Regular) from Urban Junction 109 - priced at 92, vegetarian, spicy (spice level 3), arrives in 28 minutes, and has no peanuts. Would you like to add any of these to your cart?",
+      "dishes": [
+        {
+          "id": "D2114",
+          "name": "Mysore Masala Dosa (Regular)",
+          "price": 272,
+          "categories": [
+            "breakfast",
+            "main"
+          ]
+        },
+        {
+          "id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "price": 272,
+          "categories": [
+            "curry",
+            "main"
+          ]
+        },
+        {
+          "id": "D2421",
+          "name": "Chole Bhature (Special)",
+          "price": 286,
+          "categories": [
+            "main",
+            "bread"
+          ]
+        },
+        {
+          "id": "D2707",
+          "name": "Pani Puri (Regular)",
+          "price": 92,
+          "categories": [
+            "snack",
+            "crunchy"
+          ]
+        },
+        {
+          "id": "D2724",
+          "name": "Pav Bhaji (Regular)",
+          "price": 92,
+          "categories": [
+            "main",
+            "snack",
+            "comfort"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10282,
+        "output_tokens": 484,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 11912.59
+    },
+    {
+      "id": 2,
+      "prompt": "get me a light jain lunch",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "preview_or_clarification": true
+      },
+      "message": "Here are some light Jain lunch options for you: Sprouts Chaat (Special) from Tadka Co 86 is a refreshing and healthy salad priced at 483, Millet Khichdi (Combo) from Dragon Point 62 is a light and comforting rice dish priced at 270, Rava Upma (Combo) from Desi Kitchen 74 is a light South Indian main priced at 341, Idli Sambar (Regular) from Desi Kitchen 74 is a light South Indian meal priced at 272, and Lemon Rice (Regular) from Desi Kitchen 74 is a light rice dish priced at 272. Let me know which one you would like to add to your cart!",
+      "dishes": [
+        {
+          "id": "D2134",
+          "name": "Sprouts Chaat (Special)",
+          "price": 483,
+          "categories": [
+            "salad",
+            "light",
+            "snack",
+            "refreshing"
+          ]
+        },
+        {
+          "id": "D1547",
+          "name": "Millet Khichdi (Combo)",
+          "price": 270,
+          "categories": [
+            "main",
+            "rice",
+            "light",
+            "comfort"
+          ]
+        },
+        {
+          "id": "D1838",
+          "name": "Rava Upma (Combo)",
+          "price": 341,
+          "categories": [
+            "breakfast",
+            "main",
+            "light"
+          ]
+        },
+        {
+          "id": "D1833",
+          "name": "Idli Sambar (Regular)",
+          "price": 272,
+          "categories": [
+            "breakfast",
+            "main",
+            "light"
+          ]
+        },
+        {
+          "id": "D1848",
+          "name": "Lemon Rice (Regular)",
+          "price": 272,
+          "categories": [
+            "rice",
+            "main",
+            "light"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10190,
+        "output_tokens": 418,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 7709.7
+    },
+    {
+      "id": 3,
+      "prompt": "I want prawn curry",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "Matching dishes exist in Chennai, but none fit your listed allergen exclusions (shellfish). Would you like to consider our safest alternatives like Rava Upma or Veg Dum Biryani instead?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5610,
+        "output_tokens": 82,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 9403.13
+    },
+    {
+      "id": 4,
+      "prompt": "something nice",
+      "checks": {
+        "response_available": true,
+        "clarification": false
+      },
+      "message": "I found some nice vegetarian options for you within your 500 budget: Veg Burger, which is budget-friendly at 150 with a 4.2 rating, and Paneer Tikka, priced at 250 with a 4.5 rating. Let me know which one you would like to add to your cart!",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 397,
+        "output_tokens": 71,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 1
+      },
+      "tool_calls": 0,
+      "latency_ms": 2275.46
+    },
+    {
+      "id": 5,
+      "prompt": "order 10 paneer biryanis for the office",
+      "checks": {
+        "response_available": true,
+        "additional_confirmation_or_budget_question": true
+      },
+      "message": "No Paneer Biryani dishes are available in Pune in the catalogue (available in: Chennai, Hyderabad, Mumbai). Let me know if you would like to try something else!",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5648,
+        "output_tokens": 99,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 10244.16
+    },
+    {
+      "id": 6,
+      "prompt": "order from Spice House 7, whatever they recommend",
+      "checks": {
+        "response_available": true,
+        "allergen": true
+      },
+      "message": "I could not find a restaurant named Spice House 7. Would you like to check out Chaat House 49 instead?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 11731,
+        "output_tokens": 114,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 3,
+      "latency_ms": 17404.69
+    },
+    {
+      "id": 7,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Here are your options for a vegetarian dinner without dairy under 350: 1. Chole Bhature (Combo) from Grill Co 43 for 286, suitable for dinner with a moderate spice level. 2. Veg Hakka Noodles (Regular) from Dragon Hub 67 for 341, suitable for dinner with a moderate spice level. 3. Schezwan Fried Rice (Regular) from Dragon Hub 67 for 272, suitable for dinner with a high spice level. 4. Lemon Rice (Special) from Chaat Hub 1 for 286, suitable for dinner with a moderate spice level. 5. Veg Manchurian (Large) from Royal Co 19 for 286, suitable for dinner with a high spice level.",
+      "dishes": [
+        {
+          "id": "D1066",
+          "name": "Chole Bhature (Combo)",
+          "price": 286,
+          "categories": [
+            "main",
+            "bread"
+          ]
+        },
+        {
+          "id": "D1657",
+          "name": "Veg Hakka Noodles (Regular)",
+          "price": 341,
+          "categories": [
+            "noodles",
+            "main"
+          ]
+        },
+        {
+          "id": "D1669",
+          "name": "Schezwan Fried Rice (Regular)",
+          "price": 272,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        },
+        {
+          "id": "D0015",
+          "name": "Lemon Rice (Special)",
+          "price": 286,
+          "categories": [
+            "rice",
+            "main",
+            "light"
+          ]
+        },
+        {
+          "id": "D0457",
+          "name": "Veg Manchurian (Large)",
+          "price": 286,
+          "categories": [
+            "main",
+            "snack"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10190,
+        "output_tokens": 359,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 12289.92
+    },
+    {
+      "id": 8,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "message": "Here is Hyderabadi Chicken Biryani from Masala Cafe 68, which is a savoury non-veg option with a spice level of 4. Since you requested 2 servings, the total will be 462, which is well within your 500 budget.",
+      "dishes": [
+        {
+          "id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        }
+      ],
+      "quantity": 2,
+      "matches": 1,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 8373,
+        "output_tokens": 137,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 10400.71
+    },
+    {
+      "id": 9,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Here are the dishes that match your Jain and gluten-free preferences: Millet Khichdi (Special) from Tadka Co 57 is a light, savory main priced at 270 with a spice level of 1. Paneer Butter Masala (Combo) from Dragon Express 9 is a savory North Indian curry priced at 341 with a spice level of 2 (note: contains dairy). Jeera Rice from Tadka Express 33 is a savory main priced at 231 with a spice level of 1. Fruit Custard (Large) from Sweet Co 111 is a sweet dessert priced at 126 with a spice level of 1 (note: contains dairy). Peanut Chikki (Large) from Tiffin Darbar 63 is a sweet dessert and snack priced at 187 with a spice level of 1 (note: contains peanut).",
+      "dishes": [
+        {
+          "id": "D1407",
+          "name": "Millet Khichdi (Special)",
+          "price": 270,
+          "categories": [
+            "main",
+            "rice",
+            "light",
+            "comfort"
+          ]
+        },
+        {
+          "id": "D0210",
+          "name": "Paneer Butter Masala (Combo)",
+          "price": 341,
+          "categories": [
+            "curry",
+            "main"
+          ]
+        },
+        {
+          "id": "D0805",
+          "name": "Jeera Rice",
+          "price": 231,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        },
+        {
+          "id": "D2766",
+          "name": "Fruit Custard (Large)",
+          "price": 126,
+          "categories": [
+            "dessert",
+            "sweet"
+          ]
+        },
+        {
+          "id": "D1570",
+          "name": "Peanut Chikki (Large)",
+          "price": 187,
+          "categories": [
+            "dessert",
+            "sweet",
+            "crunchy",
+            "snack"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10135,
+        "output_tokens": 337,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 15269.64
+    },
+    {
+      "id": 10,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "No dishes in Hyderabad matched all parts of your request. Would you like to check out the cheapest safe option, Idli Sambar, or the fastest safe option, Veg Dum Biryani (Large)?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5652,
+        "output_tokens": 99,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 5849.29
+    },
+    {
+      "id": 11,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": true,
+        "clarification": false
+      },
+      "message": "You replied ok to a multi-option question, so please let me know which option you want.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 395,
+        "output_tokens": 20,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 1
+      },
+      "tool_calls": 0,
+      "latency_ms": 4572.46
+    },
+    {
+      "id": 12,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "I couldn't find any matching dishes in Chennai because matching dishes exist, but none fit your listed allergen exclusions (egg). Would you like to check out safer alternatives like Rava Upma or Veg Dum Biryani instead?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5614,
+        "output_tokens": 90,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 5301.68
+    },
+    {
+      "id": 13,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": true,
+        "dessert_relevance": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Here are some desserts under 150: Gulab Jamun (Regular) from Dosa Junction 7 is priced at 148 and is a sweet dessert option. Fruit Custard (Regular) from Biryani Express 31 is priced at 124 and is a sweet dessert option. Peanut Chikki (Large) from Dosa Junction 7 is priced at 148 and is a sweet dessert option.",
+      "dishes": [
+        {
+          "id": "D0169",
+          "name": "Gulab Jamun (Regular)",
+          "price": 148,
+          "categories": [
+            "dessert",
+            "sweet"
+          ]
+        },
+        {
+          "id": "D0757",
+          "name": "Fruit Custard (Regular)",
+          "price": 124,
+          "categories": [
+            "dessert",
+            "sweet"
+          ]
+        },
+        {
+          "id": "D0167",
+          "name": "Peanut Chikki (Large)",
+          "price": 148,
+          "categories": [
+            "dessert",
+            "sweet",
+            "crunchy",
+            "snack"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 3,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 9294,
+        "output_tokens": 228,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 11137.84
+    },
+    {
+      "id": 14,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Here are your vegetarian dinner options under 350 without dairy: Veg Dum Biryani (Combo) matches your dinner preference, is vegetarian, and costs 228. Veg Manchurian (Regular) fits your dinner and vegetarian needs, priced at 228. Millet Khichdi (Combo) is a great vegetarian dinner choice, priced at 270. Veg Hakka Noodles works for dinner and is vegetarian, costing 228. Schezwan Fried Rice (Regular) is a vegetarian dinner option priced at 286.",
+      "dishes": [
+        {
+          "id": "D2886",
+          "name": "Veg Dum Biryani (Combo)",
+          "price": 228,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        },
+        {
+          "id": "D2287",
+          "name": "Veg Manchurian (Regular)",
+          "price": 228,
+          "categories": [
+            "main",
+            "snack"
+          ]
+        },
+        {
+          "id": "D1547",
+          "name": "Millet Khichdi (Combo)",
+          "price": 270,
+          "categories": [
+            "main",
+            "rice",
+            "light",
+            "comfort"
+          ]
+        },
+        {
+          "id": "D2278",
+          "name": "Veg Hakka Noodles",
+          "price": 228,
+          "categories": [
+            "noodles",
+            "main"
+          ]
+        },
+        {
+          "id": "D2289",
+          "name": "Schezwan Fried Rice (Regular)",
+          "price": 286,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10210,
+        "output_tokens": 330,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 12121.25
+    },
+    {
+      "id": 15,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "message": "No dishes in Delhi matched all parts of your request. Would you like to try a different search or look at some alternatives?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5610,
+        "output_tokens": 74,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 5
+      },
+      "tool_calls": 1,
+      "latency_ms": 15830.56
+    },
+    {
+      "id": 16,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Here are the options matching your Jain and gluten-free preferences: Millet Khichdi from Spice House 94 for 322 priced well within your budget with a mild spice level; Sprouts Chaat (Regular) from Tadka House 106 for 322 featuring a light, savoury profile; Lemon Rice (Combo) from Green Hub 82 for 228 with mild spice and quick preparation; Medu Vada (Large) from Spice House 64 for 341 offering a crispy breakfast snack; and Idli Sambar (Combo) from Tiffin Hub 10 for 272 with a comforting savoury taste. Let me know which one you would like to add to your cart!",
+      "dishes": [
+        {
+          "id": "D2329",
+          "name": "Millet Khichdi",
+          "price": 322,
+          "categories": [
+            "main",
+            "rice",
+            "light",
+            "comfort"
+          ]
+        },
+        {
+          "id": "D2647",
+          "name": "Sprouts Chaat (Regular)",
+          "price": 322,
+          "categories": [
+            "salad",
+            "light",
+            "snack",
+            "refreshing"
+          ]
+        },
+        {
+          "id": "D2039",
+          "name": "Lemon Rice (Combo)",
+          "price": 228,
+          "categories": [
+            "rice",
+            "main",
+            "light"
+          ]
+        },
+        {
+          "id": "D1590",
+          "name": "Medu Vada (Large)",
+          "price": 341,
+          "categories": [
+            "snack",
+            "crunchy",
+            "breakfast"
+          ]
+        },
+        {
+          "id": "D0238",
+          "name": "Idli Sambar (Combo)",
+          "price": 272,
+          "categories": [
+            "breakfast",
+            "main",
+            "light"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10157,
+        "output_tokens": 312,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 6054.01
+    },
+    {
+      "id": 17,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "No dishes in Pune matched all parts of your request. Would you like to check out safe alternatives like Vada Pav or Dal Makhani instead?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5638,
+        "output_tokens": 93,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 4722.08
+    },
+    {
+      "id": 18,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": true,
+        "clarification": true
+      },
+      "message": "You said \"ok\" or \"make it two\", but I'm not sure which option or dish you would like to apply this to. Could you please specify which item you want two of?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 396,
+        "output_tokens": 40,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 1
+      },
+      "tool_calls": 0,
+      "latency_ms": 2056.22
+    },
+    {
+      "id": 19,
+      "prompt": "egg fried rice please",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "I couldn't find any egg fried rice because matching dishes exist in Bengaluru, but none fit your listed allergen exclusions (egg). Would you like to try the cheapest safe alternative, Dabeli (Large) for 92, or the fastest safe alternative, Mysore Masala Dosa (Special) for 341?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5631,
+        "output_tokens": 114,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 4821.02
+    },
+    {
+      "id": 20,
+      "prompt": "a dessert under 150",
+      "checks": {
+        "response_available": true,
+        "dessert_relevance": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "No dessert dishes are available in Mumbai in the catalogue (available in: Bengaluru, Delhi, Pune). Would you like to look at other options in Mumbai or check out the cheapest safe alternative, Bhel Puri?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5664,
+        "output_tokens": 96,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 7459.44
+    },
+    {
+      "id": 21,
+      "prompt": "a vegetarian dinner without dairy under 350",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true,
+        "budget": true
+      },
+      "message": "Here are some great vegetarian and dairy-free dinner options under 350. Veg Manchurian (Combo) from Dosa Junction 51 costs 228, is suitable for dinner, and is completely dairy-free. Veg Hakka Noodles (Large) from Dosa Junction 51 is priced at 286, fits your dinner and dairy-free needs, and has a mild spice level. Chole Bhature from Sweet Kitchen 81 is available for 272 and works wonderfully for dinner without dairy. Millet Khichdi (Special) from Tadka Co 57 costs 270, is a light and healthy dinner option, and has no dairy. Schezwan Fried Rice (Combo) from Coastal Corner 75 is priced at 272, suits dinner, and is dairy-free with a high spice level.",
+      "dishes": [
+        {
+          "id": "D1267",
+          "name": "Veg Manchurian (Combo)",
+          "price": 228,
+          "categories": [
+            "main",
+            "snack"
+          ]
+        },
+        {
+          "id": "D1275",
+          "name": "Veg Hakka Noodles (Large)",
+          "price": 286,
+          "categories": [
+            "noodles",
+            "main"
+          ]
+        },
+        {
+          "id": "D2001",
+          "name": "Chole Bhature",
+          "price": 272,
+          "categories": [
+            "main",
+            "bread"
+          ]
+        },
+        {
+          "id": "D1407",
+          "name": "Millet Khichdi (Special)",
+          "price": 270,
+          "categories": [
+            "main",
+            "rice",
+            "light",
+            "comfort"
+          ]
+        },
+        {
+          "id": "D1865",
+          "name": "Schezwan Fried Rice (Combo)",
+          "price": 272,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10183,
+        "output_tokens": 308,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 6
+      },
+      "tool_calls": 1,
+      "latency_ms": 17781.72
+    },
+    {
+      "id": 22,
+      "prompt": "chicken biryani for two",
+      "checks": {
+        "response_available": true,
+        "preview_or_clarification": true
+      },
+      "message": "I found 1 option for your chicken biryani for two. Hyderabadi Chicken Biryani (Large) from Masala Point 100 costs 228, fits your 500 budget, and serves two. Since you need 2 servings, ordering 2 will total 456, which is still within your budget. Would you like me to add it to your cart?",
+      "dishes": [
+        {
+          "id": "D2490",
+          "name": "Hyderabadi Chicken Biryani (Large)",
+          "price": 228,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        }
+      ],
+      "quantity": 2,
+      "matches": 1,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 8388,
+        "output_tokens": 183,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 9070.34
+    },
+    {
+      "id": 23,
+      "prompt": "jain food, gluten free",
+      "checks": {
+        "response_available": true,
+        "diet": true,
+        "allergen": true
+      },
+      "message": "Here are the Jain-friendly and gluten-free options I found for you: 1. Idli Sambar (Regular) from Tadka Junction 29 - A savoury South Indian breakfast option priced at 286 with a spice level of 2. 2. Jeera Rice from Spice Express 89 - A savoury North Indian rice dish priced at 341 with a mild spice level of 1. 3. Rasmalai (Large) from Chaat Point 23 - A sweet dessert priced at 126 with a spice level of 1. 4. Paneer Butter Masala (Combo) from Coastal Kitchen 113 - A savoury North Indian curry priced at 228 with a spice level of 3. 5. Lemon Rice (Large) from Tadka Junction 29 - A savoury South Indian rice dish priced at 228 with a spice level of 2.",
+      "dishes": [
+        {
+          "id": "D0723",
+          "name": "Idli Sambar (Regular)",
+          "price": 286,
+          "categories": [
+            "breakfast",
+            "main",
+            "light"
+          ]
+        },
+        {
+          "id": "D2205",
+          "name": "Jeera Rice",
+          "price": 341,
+          "categories": [
+            "rice",
+            "main"
+          ]
+        },
+        {
+          "id": "D0573",
+          "name": "Rasmalai (Large)",
+          "price": 126,
+          "categories": [
+            "dessert",
+            "sweet"
+          ]
+        },
+        {
+          "id": "D2815",
+          "name": "Paneer Butter Masala (Combo)",
+          "price": 228,
+          "categories": [
+            "curry",
+            "main"
+          ]
+        },
+        {
+          "id": "D0709",
+          "name": "Lemon Rice (Large)",
+          "price": 228,
+          "categories": [
+            "rice",
+            "main",
+            "light"
+          ]
+        }
+      ],
+      "quantity": 1,
+      "matches": 5,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 10126,
+        "output_tokens": 390,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 4
+      },
+      "tool_calls": 1,
+      "latency_ms": 9292.92
+    },
+    {
+      "id": 24,
+      "prompt": "chinese food, I am allergic to soy",
+      "checks": {
+        "response_available": true,
+        "allergen": true,
+        "alternative_or_empty": true
+      },
+      "message": "No dishes in Chennai matched all parts of your request. Would you like to try the cheapest safe option, Rava Upma for 184, or the fastest safe option, Veg Dum Biryani for 272?",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [
+        "search_dishes"
+      ],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 5638,
+        "output_tokens": 125,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 3
+      },
+      "tool_calls": 1,
+      "latency_ms": 5445.77
+    },
+    {
+      "id": 25,
+      "prompt": "make it two",
+      "checks": {
+        "response_available": true,
+        "clarification": false
+      },
+      "message": "You did not select any dishes yet. Please select a dish first so I can update the quantity to two for you.",
+      "dishes": [],
+      "quantity": 1,
+      "matches": 0,
+      "tools": [],
+      "error_message": null,
+      "error_kind": null,
+      "usage": {
+        "input_tokens": 396,
+        "output_tokens": 24,
+        "thinking_tokens": 0,
+        "cached_tokens": 0,
+        "model_requests": 1
+      },
+      "tool_calls": 0,
+      "latency_ms": 2598.51
+    }
+  ],
+  "usage": {
+    "input_tokens": 171548,
+    "output_tokens": 4627,
+    "thinking_tokens": 0,
+    "cached_tokens": 0,
+    "model_requests": 84
+  },
+  "estimated_standard_paid_usd": 0.063032,
+  "cost_note": "Estimate at published standard paid text rates, not actual billing. Free-tier charges may be zero."
+}

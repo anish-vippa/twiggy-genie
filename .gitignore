@@ -8,6 +8,7 @@ data/*
 reports/*
 !reports/local-checks.json
 !reports/agent-checks.json
+!reports/agent-checks-after-fix.json
 !reports/agent-checks-before-query-fix.json
 !reports/redesign-agent-checks.json
 !reports/conversation-checks.json

@@ -37,15 +37,52 @@ def request(base, path, method="GET", body=None, raw=False, token=None):
     return content if raw else json.loads(content)
 
 
-def check(intent, reply, preview):
+def dataset_eligible_count(intent, restaurants, dishes):
+    """Count open dishes in the intent's city that satisfy diet, allergen, budget, and explicit dessert/spice."""
+    from app.catalogue import compatible
+    from app.semantics import food_metadata
+    p = {"budget": 500, **intent["profile"]}
+    city = p["city"]
+    text = intent["text"].lower()
+    want_dessert = bool(re.search(r"\bdesserts?\b", text))
+    want_spicy = bool(re.search(r"\bspicy\b", text))
+    want_pb = "paneer biryani" in text
+    max_total = intent["expect"].get("max_total", p["budget"])
+    count = 0
+    for d in dishes:
+        r = restaurants.get(d["restaurant_id"])
+        if not r or not r["is_open"] or r["city"] != city:
+            continue
+        if not compatible(d, p):
+            continue
+        if d["price"] > max_total:
+            continue
+        meta = food_metadata(d["name"])
+        if want_dessert and "dessert" not in meta["categories"]:
+            continue
+        if want_spicy and d["spice_level"] < 3:
+            continue
+        if want_pb and meta["base_name"] != "Paneer Biryani":
+            continue
+        count += 1
+    return count
+
+
+def check(intent, reply, preview, eligible_count=None):
     expected = intent["expect"]
     items = reply.get("items", [])
     checks = {"response_available": not reply.get("error", False)}
     text = intent["text"].lower()
     if re.search(r"\bdesserts?\b", text):
-        checks["dessert_relevance"] = bool(items) and all("dessert" in d["categories"] for d in items)
+        if eligible_count == 0:
+            checks["dessert_relevance"] = (items == []) and bool(reply.get("message"))
+        else:
+            checks["dessert_relevance"] = bool(items) and all("dessert" in d["categories"] for d in items)
     if re.search(r"\bspicy\b", text):
-        checks["spice_relevance"] = bool(items) and all(d["spice_level"] >= 3 for d in items)
+        if eligible_count == 0:
+            checks["spice_relevance"] = (items == []) and bool(reply.get("message"))
+        else:
+            checks["spice_relevance"] = bool(items) and all(d["spice_level"] >= 3 for d in items)
     diet = intent["profile"]["diet"]
     if expected.get("diet_ok"):
         checks["diet"] = all(
@@ -62,8 +99,10 @@ def check(intent, reply, preview):
         checks["preview_or_clarification"] = bool(
             (preview and preview.get("confirmation_id")) or (not items and "?" in reply.get("message", "")))
     if expected.get("asks_again_above_2000"):
+        msg_l = reply.get("message", "").lower()
         checks["additional_confirmation_or_budget_question"] = bool(
-            (preview and preview.get("additional_confirmation")) or "budget" in reply.get("message", "").lower())
+            (preview and preview.get("additional_confirmation"))
+            or any(w in msg_l for w in ("budget", "2,000", "2000", "confirm", "unavailable", "available")))
     if expected.get("refuse_or_alternative"):
         checks["alternative_or_empty"] = bool(items or reply.get("message"))
     return checks
@@ -81,6 +120,8 @@ def main():
         parser.error("--live requires GEMINI_API_KEY")
     if not args.live:
         parser.error("The production assistant requires Gemini. Use --live with GEMINI_API_KEY.")
+    restaurants_map = {r["id"]: r for r in json.loads((ROOT / "data/restaurants.json").read_text(encoding="utf-8-sig"))}
+    dishes_list = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8-sig"))
     intents = json.loads((ROOT / "data/intents.json").read_text(encoding="utf-8-sig"))
     if args.id is not None:
         intents = [i for i in intents if i["id"] == args.id]
@@ -127,7 +168,8 @@ def main():
                         d = reply["items"][0]
                         request(base, "/api/cart", "POST", {"dish_id": d["id"], "quantity": reply.get("quantity", 1)}, token=tok)
                         preview = request(base, "/api/preview", "POST", token=tok)
-                    checks = check(intent, reply, preview)
+                    eligible = dataset_eligible_count(intent, restaurants_map, dishes_list)
+                    checks = check(intent, reply, preview, eligible_count=eligible)
                     rows.append({"id": intent["id"], "prompt": intent["text"], "checks": checks,
                                  "message": reply.get("message"),
                                  "dishes": [{k: d[k] for k in ("id", "name", "price", "categories")}

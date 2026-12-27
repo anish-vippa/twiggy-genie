@@ -53,8 +53,7 @@ FINAL_INSTRUCTIONS = """You are Genie, a helpful food concierge. Reply naturally
 language in plain text without Markdown, using only the selected catalogue results, cart facts and
 completed actions provided. The UI renders selected dish cards in order: mention every selected dish
 name in that exact order, explain briefly why it matches (e.g. spice level, price, rating, diet), and
-never mention unselected dishes. If no matching dishes were found, explain the exact empty_reason
-constraint and offer a useful next step without broadening constraints automatically.
+never mention unselected dishes. If no matching dishes were found, explain the exact empty_reason constraint and offer a useful next step without broadening constraints automatically; if requested_servings > 1, also mention the quantity and budget impact (orders above 2000 require a second confirmation).
 Report cart changes and previews accurately; never claim an order has been placed.
 If an operation failed or the user asks why, explain the actual recorded error and details clearly
 (budget numbers, restaurant conflict, dietary/allergen issue, or closed restaurant) and offer choices.
@@ -222,7 +221,8 @@ def failure_kind(exc):
 
 
 async def retry_model(operation, usage=None):
-    for attempt in range(3):
+    delays = (3, 6, 12)
+    for attempt in range(4):
         await wait_for_slot()
         try:
             if usage is not None:
@@ -231,11 +231,11 @@ async def retry_model(operation, usage=None):
         except Exception as exc:
             if daily_quota_exhausted(exc):
                 raise
-            transient = (rate_limited(exc) or getattr(exc, "code", None) in (408, 500, 502, 503, 504)
+            transient = (rate_limited(exc) or getattr(exc, "code", None) in (408, 429, 500, 502, 503, 504)
                          or type(exc).__name__ in ("ReadError", "ReadTimeout", "ConnectError", "RemoteProtocolError"))
-            if not transient or attempt == 2:
+            if not transient or attempt == 3:
                 raise
-            await asyncio.sleep(5 * (2 ** attempt))
+            await asyncio.sleep(delays[attempt])
 
 
 async def respond(text, context, last_dish, bearer_token=None):
@@ -291,19 +291,25 @@ async def respond(text, context, last_dish, bearer_token=None):
                                      text, re.I) and context.get("last_failure"))
     clarify_only = bool(re.fullmatch(r"\s*(?:ok|okay|sure|yes|fine)\s*[.!]*\s*", text, re.I)
                         and context.get("pending_clarification"))
+    vague_open = bool(re.fullmatch(
+        r"\s*(?:something\s+(?:nice|good|tasty|yummy|special)|anything\s+(?:nice|good)|surprise\s+me)\s*[.!]*\s*",
+        text, re.I))
     has_clear_cart_target = (context.get("focus", {}).get("kind") == "cart"
                              or (not context.get("focus") and len(current_cart.get("items", [])) == 1))
     vague_cart = bool(re.fullmatch(r"\s*(?:make it (?:two|three|four|five|\d+)|remove it)\s*[.!]*\s*", text, re.I)
                       and not has_clear_cart_target)
-    clarify_only = clarify_only or vague_cart
+    clarify_only = clarify_only or vague_cart or vague_open
     if not explain_only:
         state.pop("last_failure", None)
     state.pop("pending_clarification", None)
     state["limits"] = limits
     commerce.set_request_rules(limits)
-    count = re.search(r"\bfor\s+(two|three|four|five|\d+)\b", text, re.I)
+    count = re.search(r"\bfor\s+(two|three|four|five|\d+)\b|\b(\d+)\s+(?:[a-z]+\s+){0,2}(?:for\s+the\s+office|portions?|servings?|plates?|biryanis?|dosas?|thalis?|rolls?)\b", text, re.I)
     numbers = {"two": 2, "three": 3, "four": 4, "five": 5}
-    servings = min(20, numbers.get(count[1].lower(), int(count[1]) if count[1].isdigit() else 1)) if count else 1
+    raw_cnt = (count[1] or count[2]) if count else None
+    servings = min(20, numbers.get(raw_cnt.lower(), int(raw_cnt) if raw_cnt.isdigit() else 1)) if raw_cnt else 1
+    if servings > 1:
+        state["requested_servings"] = servings
     reply = {"message": "", "context": state}
     usage = dict.fromkeys(("input_tokens", "output_tokens", "thinking_tokens", "cached_tokens", "model_requests"), 0)
     turn_started = time.perf_counter()
@@ -523,10 +529,21 @@ async def respond(text, context, last_dish, bearer_token=None):
                         state.update(ids=[], prices=[], dishes=[])
 
                 final_contents = contents
-                if searched:
+                if vague_open:
+                    final_contents = [types.Content(role="user", parts=[types.Part(text=(
+                        "User message: " + text + "\n"
+                        "This request is too vague to search yet. Ask one short clarifying question ending with '?' "
+                        "(e.g., asking what cuisine, dish, or mood they want). Do not name or invent any dishes or prices."))])]
+                elif vague_cart:
+                    final_contents = [types.Content(role="user", parts=[types.Part(text=(
+                        "User message: " + text + "\n"
+                        "No dish is currently selected or unambiguously in the cart. Ask one short clarifying question "
+                        "ending with '?' asking which dish they would like to update or remove. Do not invent dishes."))])]
+                elif searched:
                     grounded = {"selected_dishes": [compact_dish(d) for d in reply.get("items", [])],
                                 "searches": search_details, "profile_city": profile()["city"],
-                                "profile": profile(), "current_cart": _compact_cart(reply.get("cart", current_cart)),
+                                "profile": profile(), "requested_servings": servings,
+                                "current_cart": _compact_cart(reply.get("cart", current_cart)),
                                 "actions": action_results}
                     if state.get("last_failure"):
                         grounded["last_failure"] = state["last_failure"]
