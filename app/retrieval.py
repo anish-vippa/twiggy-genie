@@ -1,151 +1,49 @@
-"""Persistent dish-level hybrid retrieval over SQLite FTS5 and sqlite-vec."""
-import hashlib
-import json
-import os
+"""Structured dish retrieval with curated aliases and conservative fuzzy matching."""
 import re
-import sqlite3
-from contextlib import contextmanager
 from difflib import SequenceMatcher
 from functools import lru_cache
-from pathlib import Path
 
-import sqlite_vec
+from .catalogue import ALLERGENS, CITIES, JOIN, canonical, compatible, connect, dish_row, profile
+from .semantics import FOODS, base_name, food_metadata
 
-from .catalogue import (
-    ALLERGENS,
-    CITIES,
-    DATA,
-    JOIN,
-    canonical,
-    compatible,
-    connect,
-    dish_row,
-    profile,
-)
-from .embedding import MODEL_ID, MODEL_REVISION, get_encoder
-from .semantics import food_metadata
-
-INDEX_VERSION = "dish-hybrid-3"
-DEFAULT_DIRECTORY = Path(os.environ.get("TWIGGY_RETRIEVAL_DIR", DATA / "retrieval"))
-STOP = set("i want like would some something food dish dishes meal meals eat eating give me show find suggest recommend "
-           "please a an the under below within less than budget of for to in with without no free is it my today "
-           "vegetarian veg vegan jain eggetarian nonveg non vegetarian spicy mild sweet dessert desserts mithai "
-           "meetha crunchy crispy snack snacks light healthy refreshing breakfast lunch dinner cheap affordable "
-           "rupees rs minutes minute min option options and or".split())
+STOP = set("i want like would some something anything food dish dishes meal meals item items eat eating give me "
+           "show find suggest recommend please a an the under below within less than budget of for to in with without "
+           "no free is it my our today tonight morning afternoon evening now vegetarian veg vegan jain eggetarian "
+           "nonveg non spicy extra very mild sweet sweets sugary dessert desserts mithai meetha treat treats crunchy "
+           "crispy crisp snack snacks light healthy refreshing refreshment breakfast lunch dinner cheap cheaper "
+           "affordable rupees rs inr minutes minute min option options another else different and or best top good "
+           "great nice delicious tasty yummy popular favourite favorite available open deliver delivery fast quick "
+           "savoury savory seafood beverages beverage drinks drink seafoods hot high rated more less least most kind "
+           "type comfort comforting hearty filling cart basket order ordering add put get can could you your we us "
+           "have has do does what whats which there here feel feeling need looking craving fancy actually really "
+           "just also hi hello hey chahiye kuch mujhe mera koi bhai yaar dikhao batao karo de kavali naaku edo".split())
 CONCEPTS = {
-    "dessert": r"\b(sweet|sweets|desserts?|mithai|meetha)\b",
+    "dessert": r"\b(sweet|sweets|sugary|desserts?|mithai|meetha)\b",
+    "savoury": r"\b(savoury|savory)\b",
+    "seafood": r"\b(seafood|seafoods)\b",
     "crunchy": r"\b(crunchy|crispy|crisp)\b",
     "light": r"\b(light|healthy)\b",
+    "comfort": r"\b(comfort|comforting|hearty|filling)\b",
     "refreshing": r"\b(refreshing|refreshment)\b",
     "breakfast": r"\bbreakfast\b", "lunch": r"\blunch\b", "dinner": r"\bdinner\b",
     "snack": r"\bsnacks?\b", "salad": r"\bsalads?\b", "beverage": r"\b(drinks?|beverages?)\b",
 }
-PROTOTYPES = {
-    "dessert": "sweet dessert sugary treat confectionery mithai pudding brownie rasmalai gulab jamun",
-    "crunchy": "crunchy crispy crunchy textured street snack to munch on",
-    "light": "light meal light dinner simple easy meal salad khichdi",
-    "refreshing": "refreshing fresh light salad fruit cooling refreshing food",
-    "snack": "small snack to munch on street food snack bites",
-    "beverage": "drink beverage juice smoothie something to sip",
-    "main": "filling substantial main course hearty meal",
-    "comfort": "comfort food comforting familiar hearty satisfying meal",
-}
+
+
+def _anchor_matches(word, tokens):
+    if word in tokens:
+        return True
+    if word.endswith("ies") and len(word) > 4 and (word[:-3] + "y") in tokens:
+        return True
+    if word.endswith("es") and len(word) > 3 and word[:-2] in tokens:
+        return True
+    if word.endswith("s") and len(word) > 3 and word[:-1] in tokens:
+        return True
+    return False
 
 
 def normalize(text):
     return " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
-
-
-def fingerprint():
-    digest = hashlib.sha256(f"{INDEX_VERSION}:{MODEL_ID}:{MODEL_REVISION}".encode())
-    for name in ("restaurants.json", "dishes.json"):
-        digest.update((DATA / name).read_bytes())
-    for name in ("semantics.py", "embedding.py"):
-        digest.update((Path(__file__).parent / name).read_bytes())
-    return digest.hexdigest()
-
-
-@contextmanager
-def vector_db(path):
-    db = sqlite3.connect(path)
-    db.row_factory = sqlite3.Row
-    try:
-        db.enable_load_extension(True)
-        sqlite_vec.load(db)
-        db.enable_load_extension(False)
-        with db:
-            yield db
-    finally:
-        db.close()
-
-
-def build_index(directory=DEFAULT_DIRECTORY, force=False):
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    if any(not (directory / "model" / name).is_file() for name in ("model.onnx", "tokenizer.json")):
-        raise RuntimeError("Local embedding model missing. Run python -m scripts.build_retrieval --download.")
-    target = directory / "dishes.sqlite3"
-    signature = fingerprint()
-    if target.exists() and not force:
-        with vector_db(target) as db:
-            row = db.execute("SELECT value FROM manifest WHERE key='fingerprint'").fetchone()
-            if row and row[0] == signature:
-                return "Dish index is current."
-    restaurants = {r["id"]: r for r in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8-sig"))}
-    dishes = json.loads((DATA / "dishes.json").read_text(encoding="utf-8-sig"))
-    documents, texts = [], []
-    for dish in dishes:
-        restaurant = restaurants[dish["restaurant_id"]]
-        meta = food_metadata(dish["name"])
-        meta.update(cuisine=restaurant["cuisine"], restaurant_id=restaurant["id"])
-        text = " ".join([meta["base_name"], *meta["aliases"], *meta["categories"],
-                         meta["flavour"], *meta["meal_types"]])
-        documents.append((dish["id"], meta, text))
-        texts.append(text)
-    unique = list(dict.fromkeys(texts))
-    encoder = get_encoder(directory / "model")
-    vectors = dict(zip(unique, encoder.encode(unique), strict=True))
-    prototypes = dict(zip(PROTOTYPES, encoder.encode(list(PROTOTYPES.values())), strict=True))
-    temporary = directory / "dishes.build.sqlite3"
-    temporary.unlink(missing_ok=True)
-    try:
-        with vector_db(temporary) as db:
-            db.executescript("""
-              CREATE TABLE manifest(key TEXT PRIMARY KEY, value TEXT);
-              CREATE TABLE documents(rowid INTEGER PRIMARY KEY, dish_id TEXT UNIQUE, metadata TEXT);
-              CREATE TABLE concepts(name TEXT PRIMARY KEY, embedding BLOB);
-              CREATE VIRTUAL TABLE words USING fts5(name, aliases, concepts);
-              CREATE VIRTUAL TABLE vectors USING vec0(embedding float[384] distance_metric=cosine);
-            """)
-            db.executemany("INSERT INTO manifest VALUES (?,?)", [("fingerprint", signature), ("model", MODEL_ID),
-                            ("revision", MODEL_REVISION), ("version", INDEX_VERSION)])
-            db.executemany("INSERT INTO concepts VALUES (?,?)", [(name, vector.astype("float32").tobytes())
-                           for name, vector in prototypes.items()])
-            for rowid, (dish_id, meta, text) in enumerate(documents, 1):
-                db.execute("INSERT INTO documents VALUES (?,?,?)", (rowid, dish_id, json.dumps(meta)))
-                db.execute("INSERT INTO words(rowid,name,aliases,concepts) VALUES (?,?,?,?)",
-                           (rowid, meta["base_name"], " ".join(meta["aliases"]),
-                            " ".join([*meta["categories"], meta["flavour"], *meta["meal_types"], meta["cuisine"]])))
-                db.execute("INSERT INTO vectors(rowid,embedding) VALUES (?,?)",
-                           (rowid, vectors[text].astype("float32").tobytes()))
-        temporary.replace(target)
-    finally:
-        temporary.unlink(missing_ok=True)
-    retrieval_state.cache_clear()
-    return f"Indexed {len(documents)} dishes from {len(unique)} distinct texts."
-
-
-@lru_cache(maxsize=4)
-def retrieval_state(directory=DEFAULT_DIRECTORY):
-    path = Path(directory) / "dishes.sqlite3"
-    if not path.exists():
-        raise RuntimeError("Dish index missing. Run python -m scripts.build_retrieval --download.")
-    with vector_db(path) as db:
-        row = db.execute("SELECT value FROM manifest WHERE key='fingerprint'").fetchone()
-        if not row or row[0] != fingerprint():
-            raise RuntimeError("Dish index is out of date. Run python -m scripts.build_retrieval.")
-        names = {json.loads(r[0])["base_name"] for r in db.execute("SELECT metadata FROM documents")}
-    return path, get_encoder(Path(directory) / "model"), names
 
 
 def excluded_allergens(query):
@@ -153,12 +51,10 @@ def excluded_allergens(query):
     pattern = r"\b(?:without|no|allergic to|free of|bina)\s+([a-z_]+(?:\s*(?:,|\band\b|\bor\b)\s*(?:and\s+)?[a-z_]+)*)"
     for match in re.finditer(pattern, query.casefold()):
         for item in re.split(r"\s*(?:,|\band\b|\bor\b)\s*", match[1]):
-            word = canonical(item)
-            if word in ALLERGENS:
+            if (word := canonical(item)) in ALLERGENS:
                 excluded.add(word)
     for match in re.finditer(r"\b([a-z_]+)[- ]free\b", query.casefold()):
-        word = canonical(match[1])
-        if word in ALLERGENS:
+        if (word := canonical(match[1])) in ALLERGENS:
             excluded.add(word)
     return excluded
 
@@ -168,154 +64,185 @@ def query_constraints(query):
     concepts = [label for label, pattern in CONCEPTS.items() if re.search(pattern, q)]
     if "dessert" in concepts:
         concepts = [c for c in concepts if c not in ("lunch", "dinner", "breakfast")]
-    excluded = excluded_allergens(query)
     price = re.search(r"(?:under|below|less than|budget(?: of)?)\s*(?:₹|rs\.?\s*)?\s*(\d+)", query, re.I)
     if price and re.match(r"\s*(?:min|minute|hour)", query[price.end():], re.I):
         price = None
-    return q, concepts, excluded, int(price[1]) if price else None
+    return q, concepts, excluded_allergens(query), int(price[1]) if price else None
+
+
+@lru_cache(maxsize=8192)
+def searchable_metadata(name):
+    meta = food_metadata(name)
+    if re.search(r"\b(fish|prawn|crab|shrimp|seafood)\b", meta["base_name"], re.I):
+        meta["categories"] = [*meta["categories"], "seafood"]
+    return meta
 
 
 def name_match(query, names):
     matches = [n for n in names if f" {normalize(n)} " in f" {query} "]
     if matches:
         return max(matches, key=lambda n: len(normalize(n))), 1.0, True
-    words = [w for w in query.split() if w not in STOP and not w.isdigit() and w not in {c.lower() for c in CITIES}]
+    words = [w for w in query.split() if w not in STOP and not w.isdigit()
+             and w not in {c.lower() for c in CITIES} and canonical(w) not in ALLERGENS]
     phrases = [" ".join(words[i:i + n]) for n in range(1, min(4, len(words)) + 1)
                for i in range(len(words) - n + 1)]
     best_name, best = None, 0.0
-    for name in names:
+    for name in sorted(names):
+        target = normalize(name)
         for phrase in phrases:
-            if len(phrase) < 5 or abs(len(phrase) - len(normalize(name))) > 4:
+            if len(phrase) < 5 or abs(len(phrase) - len(target)) > 4:
                 continue
-            score = SequenceMatcher(None, phrase, normalize(name)).ratio()
+            score = SequenceMatcher(None, phrase, target).ratio()
             if score > best:
                 best_name, best = name, score
     return (best_name if best >= 0.84 else None), best, False
 
 
-def infer_concept(path, vector):
-    """Match descriptive paraphrases to stored food concepts with a confidence margin."""
-    with vector_db(path) as db:
-        rows = db.execute("SELECT name, 1-vec_distance_cosine(embedding,?) AS score "
-                          "FROM concepts ORDER BY score DESC LIMIT 2", (vector,)).fetchall()
-    if rows and rows[0]["score"] >= 0.44 and rows[0]["score"] - rows[1]["score"] >= 0.05:
-        return rows[0]["name"]
-    return None
+def _sort_key(item, preference):
+    relevance, d, _ = item
+    rel_key = tuple(-n for n in relevance)
+    if preference == "price":
+        return (rel_key, d["price"], -d["rating"], d["eta"], d["id"])
+    if preference == "eta":
+        return (rel_key, d["eta"], -d["rating"], d["price"], d["id"])
+    return (rel_key, -d["rating"], d["eta"], d["price"], d["id"])
+
+
+def explain_empty_search(query, *, city=None, cuisine=None, max_price=None, diet=None, exclude=None,
+                         min_spice=None, max_spice=None, max_eta=None, servings=1, open_only=True, p=None):
+    """Return a concise, factual explanation when search_dishes finds no matches."""
+    p = p or profile()
+    city = city or p["city"]
+    q, concepts, blocked, query_price = query_constraints(query)
+    blocked |= {canonical(x) for x in (exclude or [])}
+    named, _, _ = name_match(q, FOODS)
+    with connect() as db:
+        all_rows = db.execute(JOIN).fetchall()
+    all_dishes = [dish_row(r, {**p, "city": r["city"]}) for r in all_rows]
+
+    def matches_subject(d):
+        meta = searchable_metadata(d["name"])
+        if named and normalize(meta["base_name"]) != normalize(named):
+            return False
+        labels = set(meta["categories"]) | set(meta["meal_types"])
+        if meta["flavour"] in ("sweet", "savoury"):
+            labels.add(meta["flavour"])
+        if not all(c in labels for c in concepts):
+            return False
+        return True
+
+    subject_all = [d for d in all_dishes if matches_subject(d)]
+    if not subject_all and (named or concepts):
+        label = named or ", ".join(concepts)
+        return f"No {label} dishes exist in the catalogue."
+    subject_city = [d for d in subject_all if d["city"] == city and (not open_only or d["is_open"])]
+    if not subject_city:
+        other_cities = sorted({d["city"] for d in subject_all if not open_only or d["is_open"]})
+        label = named or ", ".join(concepts) or "matching"
+        if other_cities:
+            return f"No {label} dishes are available in {city} in the catalogue (available in: {', '.join(other_cities)})."
+        return f"No open {label} dishes are available in {city}."
+    ceiling = min(v for v in (p["budget"], max_price, query_price) if v is not None) // max(1, min(servings, 20))
+    diet_ok = [d for d in subject_city if compatible(d, p, blocked)
+               and (not diet or compatible(d, {**p, "diet": diet}, blocked))]
+    if not diet_ok:
+        reasons = []
+        if p["diet"] != "nonveg" or diet:
+            reasons.append(f"diet ({diet or p['diet']})")
+        all_blocked = sorted({canonical(x) for x in [*p["allergens"], *blocked]})
+        if all_blocked:
+            reasons.append(f"listed allergen exclusions ({', '.join(all_blocked)})")
+        return f"Matching dishes exist in {city}, but none fit your {' and '.join(reasons) or 'dietary restrictions'}."
+    spice_ok = [d for d in diet_ok if (min_spice or 1) <= d["spice_level"] <= (max_spice if max_spice is not None else 5)]
+    if not spice_ok:
+        return f"Matching dishes exist in {city}, but none meet the requested spice level (min {min_spice or 1}, max {max_spice if max_spice is not None else 5})."
+    price_ok = [d for d in spice_ok if d["price"] <= ceiling]
+    if not price_ok:
+        cheapest = min(d["price"] for d in spice_ok)
+        return f"Matching dishes exist in {city} starting at ₹{cheapest}, above your ₹{ceiling} per-serving budget limit."
+    if max_eta is not None and not any(d["eta"] <= max_eta for d in price_ok):
+        fastest = min(d["eta"] for d in price_ok)
+        return f"Matching dishes exist in {city}, but the fastest estimated delivery is {fastest} min (above {max_eta} min)."
+    return f"No dishes in {city} matched all parts of your request."
 
 
 def search_dishes(query, *, city=None, cuisine=None, max_price=None, diet=None, exclude=None, min_spice=None,
-                  max_spice=None, max_eta=None, servings=1, open_only=True, limit=5, p=None,
-                  directory=DEFAULT_DIRECTORY):
+                  max_spice=None, max_eta=None, servings=1, open_only=True, limit=5, sort=None, p=None, directory=None):
     p = p or profile()
     city = city or p["city"]
-    if city not in CITIES:
-        raise ValueError("Unsupported city.")
-    if diet and diet not in ("veg", "jain", "eggetarian", "nonveg"):
-        raise ValueError("Unsupported diet.")
-    path, encoder, names = retrieval_state(Path(directory))
+    if city not in CITIES or diet and diet not in ("veg", "jain", "eggetarian", "nonveg"):
+        raise ValueError("Unsupported city or diet.")
     q, concepts, blocked, query_price = query_constraints(query)
+    blocked |= {canonical(x) for x in (exclude or [])}
+    cuisines = ("North Indian", "South Indian", "Chinese", "Street Food")
+    if cuisine is None:
+        cuisine = next((c for c in cuisines if f" {normalize(c)} " in f" {q} "), None)
+    if re.search(r"\b(?:not|less) spicy\b|\bmild\b", q):
+        max_spice = min(max_spice if max_spice is not None else 5, 2)
+    elif re.search(r"\b(?:extra|very)\s+spicy\b", q):
+        min_spice = max(min_spice or 1, 4)
+    elif re.search(r"\bspicy\b", q):
+        min_spice = max(min_spice or 1, 3)
     eta = re.search(r"(?:arrives? in|deliver(?:y)? (?:in|under|within)|within|under)\s*(\d+)\s*(?:min|minutes?)\b",
                     query, re.I)
     if eta:
         max_eta = min(max_eta if max_eta is not None else int(eta[1]), int(eta[1]))
-    cuisines = ("North Indian", "South Indian", "Chinese", "Seafood")
-    if cuisine is None:
-        cuisine = next((c for c in cuisines if f" {normalize(c)} " in f" {q} "), None)
-    blocked |= {canonical(x) for x in (exclude or [])}
+    nonveg = bool(re.search(r"\b(?:nonveg|non veg|non vegetarian|nonvegetarian)\b", q))
+    extra_diet = ("jain" if re.search(r"\bjain\b", q) else
+                  "eggetarian" if re.search(r"\beggetarian\b", q) else
+                  "veg" if not nonveg and re.search(r"\b(?:vegetarian|veg)\b", q) else diet)
     ceiling = min(v for v in (p["budget"], max_price, query_price) if v is not None) // max(1, min(servings, 20))
-    if re.search(r"\b(?:not|less) spicy\b|\bmild\b", q):
-        max_spice = min(max_spice if max_spice is not None else 5, 2)
-    elif re.search(r"\bspicy\b", q):
-        min_spice = max(min_spice or 1, 3)
-    wants_nonveg = bool(re.search(r"\b(?:nonveg|non veg|non vegetarian|nonvegetarian)\b", q))
-    if wants_nonveg:
-        extra_diet = diet
-    elif re.search(r"\bjain\b", q):
-        extra_diet = "jain"
-    elif re.search(r"\beggetarian\b", q):
-        extra_diet = "eggetarian"
-    elif re.search(r"\b(?:vegetarian|veg)\b", q):
-        extra_diet = "veg"
-    else:
-        extra_diet = diet
-    named, fuzzy_score, exact = name_match(q, names)
+    named, fuzzy_score, exact = name_match(q, FOODS)
     anchors = {w for w in q.split() if w not in STOP and not w.isdigit()
                and w not in {c.lower() for c in CITIES} and canonical(w) not in ALLERGENS}
     if cuisine:
         anchors -= set(normalize(cuisine).split())
-    vector = encoder.encode([query])[0].astype("float32").tobytes()
-    inferred = None
-    if not named and not concepts and anchors and re.search(r"\b(something|food|meal|treat|dish|craving|comforting)\b", q):
-        inferred = infer_concept(path, vector)
-        if inferred:
-            concepts, anchors = [inferred], set()
+    # A cuisine, category, spice level or budget alone is a valid structured query.
+    if nonveg:
+        anchors -= {"veg", "vegetarian"}
     with connect() as db:
         rows = db.execute(JOIN + " WHERE r.city=?" + (" AND r.is_open=1" if open_only else ""), (city,)).fetchall()
-    eligible = {}
+    ranked = []
     for row in rows:
         d = dish_row(row, {**p, "city": city})
         if cuisine and d["cuisine"].casefold() != cuisine.casefold():
             continue
-        if d["price"] > ceiling or (max_eta is not None and d["eta"] > max_eta) or not compatible(d, p, blocked):
+        if d["price"] > ceiling or max_eta is not None and d["eta"] > max_eta or not compatible(d, p, blocked):
             continue
-        if diet and not compatible(d, {**p, "diet": diet}, blocked):
+        if any(v and not compatible(d, {**p, "diet": v}, blocked) for v in (diet, extra_diet)):
             continue
-        if wants_nonveg and d["veg_type"] != "nonveg":
-            continue
-        if extra_diet and not compatible(d, {**p, "diet": extra_diet}, blocked):
+        if nonveg and d["veg_type"] != "nonveg":
             continue
         if not (min_spice or 1) <= d["spice_level"] <= (max_spice if max_spice is not None else 5):
             continue
-        meta = food_metadata(d["name"])
+        meta = searchable_metadata(d["name"])
         labels = set(meta["categories"]) | set(meta["meal_types"])
+        if meta["flavour"] in ("sweet", "savoury"):
+            labels.add(meta["flavour"])
         if named and normalize(meta["base_name"]) != normalize(named):
             continue
-        if concepts and not all(c in labels for c in concepts):
+        if not all(c in labels for c in concepts):
             continue
-        if not named and anchors:
-            searchable = set(normalize(" ".join([meta["base_name"], *meta["aliases"]])).split())
-            if not anchors.intersection(searchable):
-                continue
-        eligible[d["id"]] = (d, meta)
-    if not eligible:
-        return []
-    terms = [w for w in q.split() if w not in STOP and not w.isdigit() and canonical(w) not in ALLERGENS]
-    fts_query = " OR ".join('"' + w + '"' for w in dict.fromkeys(terms))
-    with vector_db(path) as db:
-        db.execute("CREATE TEMP TABLE eligible(id TEXT PRIMARY KEY)")
-        db.executemany("INSERT INTO eligible VALUES (?)", [(i,) for i in eligible])
-        distances = {r["dish_id"]: r["distance"] for r in db.execute("""
-          SELECT d.dish_id, vec_distance_cosine(v.embedding, ?) AS distance
-          FROM eligible e JOIN documents d ON d.dish_id=e.id JOIN vectors v ON v.rowid=d.rowid
-        """, (vector,))}
-        lexical = {}
-        if fts_query:
-            lexical = {r["dish_id"]: -r["rank"] for r in db.execute("""
-              SELECT d.dish_id, bm25(words, 5.0, 3.0, 1.0) AS rank FROM words
-              JOIN documents d ON d.rowid=words.rowid JOIN eligible e ON e.id=d.dish_id
-              WHERE words MATCH ?
-            """, (fts_query,))}
-    max_lex = max(lexical.values(), default=0) or 1
-    ranked = []
-    for ident, (dish, meta) in eligible.items():
-        semantic = max(0.0, 1.0 - distances.get(ident, 2.0))
-        lex = lexical.get(ident, 0.0) / max_lex
-        full_name = normalize(dish["name"])
-        exact_rank = (2 if f" {full_name} " in f" {q} " else 1) if named else 0
-        score = 0.7 * semantic + 0.3 * lex
-        if not named and not concepts and anchors and semantic < 0.30 and not lex:
+        searchable = set(normalize(" ".join([meta["base_name"], *meta["aliases"], d["cuisine"]])).split())
+        if not named and anchors and not all(_anchor_matches(w, searchable) for w in anchors):
             continue
-        ranked.append((exact_rank, score, dish, meta, semantic, lex))
-    ranked.sort(key=lambda x: (-x[0], -x[1], -x[2]["rating"], x[2]["eta"], x[2]["id"]))
+        full_name = normalize(d["name"])
+        full_exact = bool(named and f" {full_name} " in f" {q} ")
+        base_tokens = set(normalize(meta["base_name"]).split())
+        relevance = (int(full_exact), int(bool(named and exact)), fuzzy_score if named else 0,
+                     sum(1 for w in anchors if _anchor_matches(w, base_tokens)))
+        ranked.append((relevance, d, meta))
+    preference = sort or ("price" if re.search(r"\b(cheap|cheaper|affordable)\b", q) else
+                          "eta" if re.search(r"\b(quick|fast|fastest)\b", q) else "rating")
+    ranked.sort(key=lambda item: _sort_key(item, preference))
     results, seen = [], set()
-    for _, score, dish, meta, semantic, lex in ranked:
+    for _, dish, meta in ranked:
         key = normalize(meta["base_name"])
         if key in seen:
             continue
         seen.add(key)
-        results.append({**dish, **meta, "retrieval": {"match": "exact" if named and exact else "fuzzy" if named else "hybrid",
-                       "concept": inferred, "semantic": round(semantic, 4), "lexical": round(lex, 4),
-                       "score": round(score, 4)}})
+        results.append({**dish, **meta, "retrieval": {"match": "exact" if named and exact else
+                        "fuzzy" if named else "category" if concepts else "structured"}})
         if len(results) >= max(1, min(limit, 20)):
             break
     return results

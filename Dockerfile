@@ -6,4 +6,6 @@ COPY app ./app
 COPY web ./web
 COPY scripts ./scripts
 ENV TWIGGY_WEB_HOST=0.0.0.0
+ENV PORT=8000
+EXPOSE 8000
 CMD ["python", "-m", "app"]

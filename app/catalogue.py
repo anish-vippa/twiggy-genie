@@ -29,8 +29,10 @@ def canonical(value):
 @contextmanager
 def connect():
     DATA.mkdir(exist_ok=True)
-    db = sqlite3.connect(DB, timeout=10)
+    db = sqlite3.connect(DB, timeout=15)
     db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    db.execute("PRAGMA journal_mode=WAL")
     try:
         with db:
             yield db
@@ -65,10 +67,23 @@ def seed():
         db.execute("INSERT OR IGNORE INTO settings VALUES (1, ?)", (json.dumps({
             "name": "Guest", "city": "Bengaluru", "diet": "veg", "allergens": ["peanut"],
             "budget": 500, "language": "English"}),))
+    from . import auth
+    auth.initialize()
 
 
 def profile():
+    from . import auth
+    uid = auth.current_user_id.get()
+    if uid:
+        user = auth.get_user(uid)
+        if user:
+            return user
     with connect() as db:
+        has_users = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+        if has_users:
+            row = db.execute("SELECT * FROM users WHERE id=?", (auth.LOCAL_GUEST_ID,)).fetchone()
+            if row:
+                return auth._row_to_profile(row)
         return json.loads(db.execute("SELECT value FROM settings WHERE id=1").fetchone()[0])
 
 
@@ -131,7 +146,9 @@ def search(filters=None, p=None):
             continue
         if f.get("query"):
             words = f["query"].lower().split()
-            haystack = d["name"].lower() if len(words) > 1 else (d["name"] + " " + d["cuisine"] + " " + d["restaurant"]).lower()
+            haystack = (d["name"] + " " + d["cuisine"]).lower()
+            if len(words) == 1 and not f.get("dish_only"):
+                haystack += " " + d["restaurant"].lower()
             if not all(word in haystack for word in words):
                 continue
         if d["price"] > min(f.get("max_price", p["budget"]), p["budget"]) or d["price"] < f.get("min_price", 0):

@@ -1,14 +1,30 @@
+"""Verify authenticated remote Streamable HTTP MCP at /mcp using POST /api/eval/token."""
 import asyncio
 import json
 import os
+from urllib.request import Request, urlopen
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 
+def get_eval_token(base_url, profile):
+    req = Request(
+        base_url.rstrip("/") + "/api/eval/token",
+        data=json.dumps(profile).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read())["token"]
+
+
 async def main():
-    url = os.getenv("TWIGGY_MCP_URL", "http://127.0.0.1:8001/mcp")
-    async with streamablehttp_client(url) as (read, write, _):
+    base_url = os.getenv("TWIGGY_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+    mcp_url = os.getenv("TWIGGY_MCP_URL", f"{base_url}/mcp")
+    token = get_eval_token(base_url, {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500})
+    headers = {"Authorization": f"Bearer {token}"}
+    async with streamablehttp_client(mcp_url, headers=headers) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = await session.list_tools()

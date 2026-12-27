@@ -14,11 +14,33 @@ from .catalogue import (
 
 
 class RuleError(Exception):
-    def __init__(self, code, message):
-        self.code, self.message = code, message
+    def __init__(self, code, message, **details):
+        super().__init__(message)
+        self.code, self.message, self.details = code, message, details
+
+    def as_dict(self):
+        return {"code": self.code, "message": self.message, "details": self.details}
+
+
+def _active_uid():
+    from .auth import LOCAL_GUEST_ID, current_user_id
+    return current_user_id.get() or LOCAL_GUEST_ID
+
+
+def _use_multiuser(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone())
 
 
 def save_profile(p):
+    from .auth import AuthError, update_user_profile
+    uid = _active_uid()
+    with connect() as db:
+        multi = _use_multiuser(db)
+    if multi:
+        try:
+            return update_user_profile(uid, p)
+        except AuthError as exc:
+            raise RuleError(exc.code, exc.message) from exc
     if p["city"] not in CITIES or p["diet"] not in ("veg", "jain", "eggetarian", "nonveg"):
         raise RuleError("INVALID_INPUT", "Choose a supported city and diet.")
     if not 1 <= p["budget"] <= 100000 or len(p["allergens"]) > 20:
@@ -34,41 +56,77 @@ def save_profile(p):
 
 
 def request_rules():
+    uid = _active_uid()
     with connect() as db:
+        if _use_multiuser(db):
+            row = db.execute("SELECT rules FROM user_rules WHERE user_id=?", (uid,)).fetchone()
+            return json.loads(row[0]) if row else {}
         row = db.execute("SELECT value FROM settings WHERE id=2").fetchone()
         return json.loads(row[0]) if row else {}
 
 
 def set_request_rules(filters):
+    uid = _active_uid()
     rules = {k: v for k, v in filters.items()
              if k in ("max_price", "max_eta", "diet", "exclude", "min_spice", "max_spice")}
     with connect() as db:
-        db.execute("INSERT OR REPLACE INTO settings VALUES (2,?)", (json.dumps(rules),))
+        if _use_multiuser(db):
+            db.execute("INSERT OR REPLACE INTO user_rules(user_id,rules) VALUES (?,?)",
+                       (uid, json.dumps(rules)))
+        else:
+            db.execute("INSERT OR REPLACE INTO settings VALUES (2,?)", (json.dumps(rules),))
 
 
 def reset_request_rules():
+    uid = _active_uid()
     with connect() as db:
-        db.execute("DELETE FROM settings WHERE id=2")
+        if _use_multiuser(db):
+            db.execute("DELETE FROM user_rules WHERE user_id=?", (uid,))
+        else:
+            db.execute("DELETE FROM settings WHERE id=2")
 
 
 def validate_request(c, p):
     rules = request_rules()
     for d in c["items"]:
-        if not compatible(d, {**p, "diet": rules.get("diet", p["diet"])}, rules.get("exclude", [])):
-            raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "A dish conflicts with the current request.")
+        req_diet = rules.get("diet", p["diet"])
+        req_excl = rules.get("exclude", [])
+        if not compatible(d, {**p, "diet": req_diet}, req_excl):
+            blocked = sorted({canonical(x) for x in [*p["allergens"], *req_excl]}
+                             & {canonical(x) for x in d["allergens"]})
+            detail = (f"contains listed allergen(s): {', '.join(blocked)}" if blocked
+                      else f"is {d['veg_type']} and does not match the {req_diet} requirement")
+            raise RuleError("DIET_OR_ALLERGEN_CONFLICT",
+                            f"{d['name']} {detail}.",
+                            dish_id=d["id"], dish_name=d["name"], allergens=blocked, diet=req_diet)
         if d["spice_level"] < rules.get("min_spice", 1):
-            raise RuleError("REQUEST_CONFLICT", "A dish does not match the requested spice level.")
+            raise RuleError("REQUEST_CONFLICT",
+                            f"{d['name']} has spice level {d['spice_level']}/5, below the requested minimum of {rules['min_spice']}/5.",
+                            dish_id=d["id"], dish_name=d["name"],
+                            spice_level=d["spice_level"], min_spice=rules["min_spice"])
         if d["spice_level"] > rules.get("max_spice", 5):
-            raise RuleError("REQUEST_CONFLICT", "A dish exceeds the requested spice level.")
-    if c["total"] > rules.get("max_price", p["budget"]):
-        raise RuleError("BUDGET_EXCEEDED", "The cart exceeds the requested budget.")
+            raise RuleError("REQUEST_CONFLICT",
+                            f"{d['name']} has spice level {d['spice_level']}/5, above the requested maximum of {rules['max_spice']}/5.",
+                            dish_id=d["id"], dish_name=d["name"],
+                            spice_level=d["spice_level"], max_spice=rules["max_spice"])
+    limit = rules.get("max_price", p["budget"])
+    if c["total"] > limit:
+        raise RuleError("BUDGET_EXCEEDED",
+                        f"Your cart total of {c['total']} rupees exceeds the active {limit} rupee budget limit.",
+                        proposed_total=c["total"], budget=limit)
     if c["eta"] > rules.get("max_eta", 10000):
-        raise RuleError("ETA_EXCEEDED", "The cart exceeds the requested delivery time.")
+        raise RuleError("ETA_EXCEEDED",
+                        f"Estimated delivery ({c['eta']} min) exceeds the requested {rules['max_eta']} min limit.",
+                        eta=c["eta"], max_eta=rules["max_eta"])
 
 
 def cart(db, p):
+    uid = _active_uid()
+    multi = _use_multiuser(db)
+    rows = (db.execute("SELECT dish_id, quantity FROM cart_items WHERE user_id=? ORDER BY dish_id", (uid,))
+            if multi else db.execute("SELECT dish_id, quantity FROM cart ORDER BY dish_id"))
     items = []
-    for row in db.execute("SELECT * FROM cart ORDER BY dish_id"):
+    for row in rows:
         d = get_dish(db, row["dish_id"], p)
         if d:
             items.append({**d, "quantity": row["quantity"]})
@@ -83,41 +141,79 @@ def validate(d, p):
     if not d:
         raise RuleError("ITEM_UNAVAILABLE", "Dish not found.")
     if not d["is_open"]:
-        raise RuleError("RESTAURANT_CLOSED", "This restaurant is closed.")
+        raise RuleError("RESTAURANT_CLOSED",
+                        f"{d['restaurant']} is currently closed and cannot accept orders.",
+                        restaurant=d["restaurant"], dish_id=d["id"], dish_name=d["name"])
     if d["city"] != p["city"]:
-        raise RuleError("CITY_CONFLICT", "This dish is outside your city.")
+        raise RuleError("CITY_CONFLICT",
+                        f"{d['name']} is from {d['restaurant']} in {d['city']}, outside your delivery city ({p['city']}).",
+                        dish_city=d["city"], user_city=p["city"], dish_id=d["id"], dish_name=d["name"])
     if not compatible(d, p):
-        raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "This dish conflicts with your dietary preferences or allergens.")
+        blocked = sorted({canonical(x) for x in p["allergens"]}
+                         & {canonical(x) for x in d["allergens"]})
+        if blocked:
+            reason = f"lists allergen(s) you excluded: {', '.join(blocked)}"
+        elif p["diet"] == "jain":
+            reason = "is not marked Jain-friendly" if d["veg_type"] == "veg" else f"is {d['veg_type']}, not Jain vegetarian"
+        else:
+            reason = f"is {d['veg_type']}, which conflicts with your {p['diet']} preference"
+        raise RuleError("DIET_OR_ALLERGEN_CONFLICT",
+                        f"{d['name']} {reason}.",
+                        dish_id=d["id"], dish_name=d["name"], allergens=blocked,
+                        diet=p["diet"], veg_type=d["veg_type"])
 
 
 def change_cart(dish_id, quantity, mode="add", max_total=None, exclude=None):
-    p = profile()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        if not 0 <= quantity <= 20 or (mode == "add" and quantity == 0):
-            raise RuleError("INVALID_INPUT", "Quantity must be between 1 and 20.")
-        if quantity == 0:
-            db.execute("DELETE FROM cart WHERE dish_id=?", (dish_id,))
+        return change_cart_in(db, profile(), dish_id, quantity, mode, max_total, exclude)
+
+
+def change_cart_in(db, p, dish_id, quantity, mode="add", max_total=None, exclude=None):
+    uid = _active_uid()
+    multi = _use_multiuser(db)
+    if not 0 <= quantity <= 20 or (mode == "add" and quantity == 0):
+        raise RuleError("INVALID_INPUT", "Quantity must be between 1 and 20.")
+    if quantity == 0:
+        if multi:
+            db.execute("DELETE FROM cart_items WHERE user_id=? AND dish_id=?", (uid, dish_id))
         else:
-            d = get_dish(db, dish_id, p)
-            validate(d, p)
-            current = db.execute("SELECT quantity FROM cart WHERE dish_id=?", (dish_id,)).fetchone()
-            qty = quantity + (current[0] if current and mode == "add" else 0)
-            if qty > 20:
-                raise RuleError("INVALID_INPUT", "Maximum quantity is 20.")
-            existing = cart(db, p)
-            if any(x["restaurant_id"] != d["restaurant_id"] for x in existing["items"]):
-                raise RuleError("CART_CONFLICT", "Clear the cart before choosing another restaurant.")
+            db.execute("DELETE FROM cart WHERE dish_id=?", (dish_id,))
+    else:
+        d = get_dish(db, dish_id, p)
+        validate(d, p)
+        current = (db.execute("SELECT quantity FROM cart_items WHERE user_id=? AND dish_id=?", (uid, dish_id)).fetchone()
+                   if multi else db.execute("SELECT quantity FROM cart WHERE dish_id=?", (dish_id,)).fetchone())
+        qty = quantity + (current[0] if current and mode == "add" else 0)
+        if qty > 20:
+            raise RuleError("INVALID_INPUT", "Maximum quantity is 20.")
+        existing = cart(db, p)
+        if any(x["restaurant_id"] != d["restaurant_id"] for x in existing["items"]):
+            restaurant = existing["items"][0]["restaurant"]
+            raise RuleError("CART_CONFLICT",
+                            f"Your cart contains food from {restaurant}. A cart can contain items from only one restaurant. "
+                            f"Remove those items before adding {d['name']} from {d['restaurant']}.",
+                            cart_restaurant=restaurant, requested_restaurant=d["restaurant"], dish_id=dish_id)
+        if multi:
+            db.execute("INSERT OR REPLACE INTO cart_items(user_id,dish_id,quantity) VALUES (?,?,?)",
+                       (uid, dish_id, qty))
+        else:
             db.execute("INSERT OR REPLACE INTO cart VALUES (?,?)", (dish_id, qty))
-            updated = cart(db, p)
-            if not updated["within_budget"]:
-                raise RuleError("BUDGET_EXCEEDED", "The cart exceeds your saved budget.")
-            if max_total is not None and updated["total"] > max_total:
-                raise RuleError("BUDGET_EXCEEDED", "The cart exceeds the requested budget.")
-            if exclude and any(not compatible(item, p, exclude) for item in updated["items"]):
-                raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "The cart conflicts with the requested exclusions.")
-            validate_request(updated, p)
-        return cart(db, p)
+        updated = cart(db, p)
+        if not updated["within_budget"]:
+            raise RuleError("BUDGET_EXCEEDED",
+                            f"Your cart contains {existing['total']} rupees. This change would bring it to "
+                            f"{updated['total']} rupees, above your {p['budget']} rupee budget.",
+                            cart_total=existing["total"], proposed_total=updated["total"], budget=p["budget"])
+        if max_total is not None and updated["total"] > max_total:
+            raise RuleError("BUDGET_EXCEEDED",
+                            f"This change would bring your cart to {updated['total']} rupees, "
+                            f"above your requested {max_total} rupee budget.",
+                            cart_total=existing["total"], proposed_total=updated["total"], budget=max_total)
+        if exclude and any(not compatible(item, p, exclude) for item in updated["items"]):
+            raise RuleError("DIET_OR_ALLERGEN_CONFLICT", "The cart conflicts with the requested exclusions.")
+        validate_request(updated, p)
+    return cart(db, p)
 
 
 def view_cart():
@@ -126,9 +222,45 @@ def view_cart():
 
 
 def clear_cart():
+    uid = _active_uid()
     with connect() as db:
-        db.execute("DELETE FROM cart")
+        if _use_multiuser(db):
+            db.execute("DELETE FROM cart_items WHERE user_id=?", (uid,))
+        else:
+            db.execute("DELETE FROM cart")
     return view_cart()
+
+
+def repeat_order(order_id=None):
+    """Add the requested past order atomically, using current catalogue values."""
+    uid = _active_uid()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        p = profile()
+        multi = _use_multiuser(db)
+        if order_id:
+            row = (db.execute("SELECT * FROM orders WHERE id=? AND user_id=?", (order_id, uid)).fetchone()
+                   if multi else db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
+        else:
+            row = (db.execute("SELECT * FROM orders WHERE cancelled=0 AND user_id=? ORDER BY created DESC LIMIT 1",
+                              (uid,)).fetchone()
+                   if multi else db.execute("SELECT * FROM orders WHERE cancelled=0 ORDER BY created DESC LIMIT 1").fetchone())
+        if not row or row["cancelled"]:
+            raise RuleError("ORDER_NOT_FOUND", "No eligible previous order was found.")
+        old = order_details(row)
+        changes = []
+        for previous in old["items"]:
+            current = get_dish(db, previous["id"], p)
+            try:
+                validate(current, p)
+                if current["price"] != previous["price"]:
+                    changes.append({"dish_id": previous["id"], "name": current["name"],
+                                    "previous_price": previous["price"], "current_price": current["price"]})
+                change_cart_in(db, p, previous["id"], previous["quantity"])
+            except RuleError as exc:
+                raise RuleError(exc.code, f"Could not repeat {previous['name']}. {exc.message} "
+                                "No items were added.", **exc.details) from exc
+        return {"cart": cart(db, p), "changes": changes, "order_id": old["id"]}
 
 
 def snapshot(db, p):
@@ -144,18 +276,28 @@ def snapshot(db, p):
 
 
 def preview():
+    uid = _active_uid()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         s = snapshot(db, profile())
         ident = str(uuid.uuid4())
-        db.execute("INSERT INTO previews VALUES (?,?,?,0)", (ident, json.dumps(s, sort_keys=True), time.time()))
-        return {"confirmation_id": ident, **s["cart"], "additional_confirmation": s["cart"]["total"] > 2000}
+        created = time.time()
+        if _use_multiuser(db):
+            db.execute("INSERT INTO previews(id,snapshot,created,used,user_id) VALUES (?,?,?,0,?)",
+                       (ident, json.dumps(s, sort_keys=True), created, uid))
+        else:
+            db.execute("INSERT INTO previews VALUES (?,?,?,0)", (ident, json.dumps(s, sort_keys=True), created))
+        return {"confirmation_id": ident, "expires_at": created + 600,
+                **s["cart"], "additional_confirmation": s["cart"]["total"] > 2000}
 
 
 def place(confirmation_id, additional_confirmation=False):
+    uid = _active_uid()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT * FROM previews WHERE id=?", (confirmation_id,)).fetchone()
+        multi = _use_multiuser(db)
+        row = (db.execute("SELECT * FROM previews WHERE id=? AND user_id=?", (confirmation_id, uid)).fetchone()
+               if multi else db.execute("SELECT * FROM previews WHERE id=?", (confirmation_id,)).fetchone())
         if not row or row["used"] or time.time() - row["created"] > 600:
             raise RuleError("CONFIRMATION_INVALID", "Please preview the order again.")
         s = snapshot(db, profile())
@@ -164,9 +306,15 @@ def place(confirmation_id, additional_confirmation=False):
         if s["cart"]["total"] > 2000 and not additional_confirmation:
             raise RuleError("CONFIRMATION_REQUIRED", "Confirm the high-value order a second time.")
         ident = str(uuid.uuid4())
-        db.execute("INSERT INTO orders VALUES (?,?,?,0)", (ident, row["snapshot"], time.time()))
-        db.execute("UPDATE previews SET used=1 WHERE id=?", (confirmation_id,))
-        db.execute("DELETE FROM cart")
+        if multi:
+            db.execute("INSERT INTO orders(id,snapshot,created,cancelled,user_id) VALUES (?,?,?,0,?)",
+                       (ident, row["snapshot"], time.time(), uid))
+            db.execute("UPDATE previews SET used=1 WHERE id=? AND user_id=?", (confirmation_id, uid))
+            db.execute("DELETE FROM cart_items WHERE user_id=?", (uid,))
+        else:
+            db.execute("INSERT INTO orders VALUES (?,?,?,0)", (ident, row["snapshot"], time.time()))
+            db.execute("UPDATE previews SET used=1 WHERE id=?", (confirmation_id,))
+            db.execute("DELETE FROM cart")
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (ident,)).fetchone())
 
 
@@ -184,17 +332,34 @@ def order_details(row):
             **json.loads(row["snapshot"])["cart"]}
 
 
-def orders():
+def track(order_id):
+    uid = _active_uid()
     with connect() as db:
-        return [order_details(r) for r in db.execute("SELECT * FROM orders ORDER BY created DESC")]
+        row = (db.execute("SELECT * FROM orders WHERE id=? AND user_id=?", (order_id, uid)).fetchone()
+               if _use_multiuser(db) else db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
+        return order_details(row)
+
+
+def orders():
+    uid = _active_uid()
+    with connect() as db:
+        rows = (db.execute("SELECT * FROM orders WHERE user_id=? ORDER BY created DESC", (uid,))
+                if _use_multiuser(db) else db.execute("SELECT * FROM orders ORDER BY created DESC"))
+        return [order_details(r) for r in rows]
 
 
 def cancel(order_id):
+    uid = _active_uid()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
+        multi = _use_multiuser(db)
+        row = (db.execute("SELECT * FROM orders WHERE id=? AND user_id=?", (order_id, uid)).fetchone()
+               if multi else db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
         order = order_details(row)
         if order["status"] not in ("PLACED", "ACCEPTED", "PREPARING"):
             raise RuleError("CANCELLATION_CLOSED", "This order can no longer be cancelled.")
-        db.execute("UPDATE orders SET cancelled=1 WHERE id=?", (order_id,))
+        if multi:
+            db.execute("UPDATE orders SET cancelled=1 WHERE id=? AND user_id=?", (order_id, uid))
+        else:
+            db.execute("UPDATE orders SET cancelled=1 WHERE id=?", (order_id,))
         return order_details(db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())

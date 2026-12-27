@@ -1,8 +1,43 @@
 # Verification report
 
-For the latest dish retrieval audit, 528 local checks, MCP calls and limited live Gemini results, see [RETRIEVAL_REPORT.md](RETRIEVAL_REPORT.md). The older evaluations below describe the earlier retrieval implementation.
+For the earlier MiniLM retrieval audit, see [RETRIEVAL_REPORT.md](RETRIEVAL_REPORT.md). That index/encoder was replaced by uncommitted structured retrieval work left by Codex, which has now been completed and verified below.
 
-## Status
+## Handover update (2026-12-27)
+
+### Automated local checks (0 Gemini requests)
+
+- `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`: **39/39 passed** (includes new `tests/test_features.py` covering dessert/seafood separation, empty reasons, spicy ranking, filler words, structured cart errors, repeat order validation, high-value > ₹2,000 confirmation guard, autocomplete suggestions, favourites persistence/dedup/availability/`profile_id` isolation, and `current_cart` context visibility).
+- `.\.venv\Scripts\python.exe -m scripts.check_retrieval`: **528/528 passed, 0 failed** (fixed 56 failures left from the MiniLM removal by adding `sugary`, `comfort`/`comforting`/`hearty`/`filling` concepts and plural anchor matching).
+- `node --check web/ui.js` and `node --check web/art.js`: **passed**.
+- Ruff check: **not executed** (`ruff` is not installed in `.venv`).
+- Direct FastAPI & MCP handler smoke check on a disposable database: **passed** (`/api/health`, `/api/bootstrap`, `/api/suggestions`, `/api/dishes`, `/api/favorites`, `search_dishes`, `empty_reason`, `exclude_ids` base-name filtering, `track_order` error handling, `preview_order` invalidation on cart clear).
+
+### Real Streamable HTTP MCP and live Gemini verification (26 model requests)
+
+Tested on disposable database copies (local `data/twiggy.sqlite3` untouched) using the real `app.mcp_server` over Streamable HTTP (`13` tools verified: `add_to_cart`, `cancel_order`, `clear_cart`, `get_menu`, `list_orders`, `place_order`, `preview_order`, `repeat_order`, `search_dishes`, `search_restaurants`, `track_order`, `update_cart`, `view_cart`) and real `gemini-3.5-flash-lite`:
+
+- Batch 1 (17 Gemini requests, Mumbai nonveg/dairy-free/₹500):
+  - `"I want something sweet under 500"` -> `search_dishes(query='sweet', max_price=500)` -> `items=[]`; replied: `"No dessert dishes are available in Mumbai in the catalogue (available in: Bengaluru, Delhi, Pune). Would you like to look for something else in Mumbai?"`
+  - `"Get me something spicy under 300"` -> `search_dishes(query='spicy', min_spice=3, max_price=300)` -> 5 dishes, all with `spice_level >= 3` and `price <= 300`.
+  - `"Add prawn curry"` -> `search_dishes(query='prawn curry')` -> proposed `Prawn Curry (Regular)` (₹471) and asked confirmation before adding.
+  - `"Do one thing add crab masala"` -> `search_dishes` + `add_to_cart(dish_id='D0778')` -> added Crab Masala (₹395) to cart.
+  - `"Why?"` -> **0 tool calls**; explained cleanly.
+- Batch 2 (9 Gemini requests):
+  - Cart seeded with Prawn Curry (`D1380`, Tadka Cafe 56, ₹471); `"Add crab masala D0778 to my cart"` -> `add_to_cart` returned structured `CART_CONFLICT` (`cart_restaurant: Tadka Cafe 56`, `requested_restaurant: Dosa Point 32`); Genie explained the exact single-restaurant restriction.
+  - `"Why?"` -> **0 tool calls, 1 request**; accurately explained `Tadka Cafe 56` vs `Dosa Point 32` without retrying `add_to_cart`.
+  - `"Ok"` after multi-option `pending_clarification` -> **0 tool calls, 1 request**; asked: `"Which option would you like to choose: increase your budget or look for something less spicy?"`
+  - `"I want rasmalai under 500"` (Bengaluru veg/peanut-free/₹500) -> `search_dishes(query='rasmalai', max_price=500)` -> returned `D2555` `Rasmalai` (₹148).
+
+### Limitations and unverified items
+
+- Interactive browser click/scroll testing of autocomplete keyboard navigation, heart toggle persistence across refresh, and sticky dialog headers was not run via browser automation in this session (syntax/CSS/backend verified).
+- Full 40-intent live evaluation was not re-run to conserve the 500/day free-tier Gemini quota.
+- Competition auth (registration/login), multi-user isolation across HTTP/MCP, `POST /api/eval/token`, authenticated remote MCP, and PostgreSQL migrations remain unimplemented.
+- Note from live trace: Gemini described `spice_level: 3` as "high spice level" (minor wording nuance).
+
+---
+
+## Status (historical)
 
 The application runs locally with FastAPI, SQLite, the Google Gen AI SDK and the official MCP SDK. Genie uses `gemini-3.5-flash-lite` by default. Real Gemini responses and local Streamable HTTP MCP calls were observed. The application remains single-user and is not ready for competition submission or public deployment.
 

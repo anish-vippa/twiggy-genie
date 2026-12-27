@@ -26,9 +26,12 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def request(base, path, method="GET", body=None, raw=False):
+def request(base, path, method="GET", body=None, raw=False, token=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = Request(base + path, data=data, method=method, headers=headers)
     with urlopen(req, timeout=120) as response:
         content = response.read().decode()
     return content if raw else json.loads(content)
@@ -90,24 +93,20 @@ def main():
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         for name in ("restaurants.json", "dishes.json"):
             shutil.copy(ROOT / "data" / name, Path(tmp) / name)
-        web_port, mcp_port = free_port(), free_port()
-        env = {**os.environ, "TWIGGY_DATA": tmp, "TWIGGY_MCP_PORT": str(mcp_port),
-               "TWIGGY_MCP_URL": f"http://127.0.0.1:{mcp_port}/mcp"}
+        web_port = free_port()
+        env = {**os.environ, "TWIGGY_DATA": tmp, "TWIGGY_MCP_URL": f"http://127.0.0.1:{web_port}/mcp"}
         if not args.live:
             env.pop("GEMINI_API_KEY", None)
         children = []
         try:
-            children.append(subprocess.Popen([sys.executable, "-m", "app.mcp_server"], cwd=ROOT, env=env,
-                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
             children.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
                                              "--host", "127.0.0.1", "--port", str(web_port)],
                                              cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
             base = f"http://127.0.0.1:{web_port}"
             for _ in range(150):
                 try:
-                    request(base, "/api/bootstrap")
-                    with socket.create_connection(("127.0.0.1", mcp_port), timeout=0.2):
-                        break
+                    request(base, "/api/health")
+                    break
                 except (OSError, URLError):
                     if any(c.poll() is not None for c in children):
                         raise RuntimeError("An evaluation service exited during startup")
@@ -116,19 +115,18 @@ def main():
                 raise RuntimeError("Evaluation services did not start")
             daily_failures = 0
             for intent in intents:
-                p = {"name": "Evaluation", "budget": 500, "language": "English", **intent["profile"]}
-                request(base, "/api/cart", "DELETE")
-                request(base, "/api/profile", "PUT", p)
+                p = {"budget": 500, **intent["profile"]}
+                tok = request(base, "/api/eval/token", "POST", p)["token"]
                 start = time.perf_counter()
                 try:
-                    stream = request(base, "/api/assistant", "POST", {"text": intent["text"]}, raw=True)
+                    stream = request(base, "/api/assistant", "POST", {"text": intent["text"]}, raw=True, token=tok)
                     events = [json.loads(line) for line in stream.splitlines() if line]
                     reply = next(e["data"] for e in events if e["event"] == "reply")
                     preview = None
                     if intent["expect"].get("confirm_before_order") and reply.get("items"):
                         d = reply["items"][0]
-                        request(base, "/api/cart", "POST", {"dish_id": d["id"], "quantity": reply.get("quantity", 1)})
-                        preview = request(base, "/api/preview", "POST")
+                        request(base, "/api/cart", "POST", {"dish_id": d["id"], "quantity": reply.get("quantity", 1)}, token=tok)
+                        preview = request(base, "/api/preview", "POST", token=tok)
                     checks = check(intent, reply, preview)
                     rows.append({"id": intent["id"], "prompt": intent["text"], "checks": checks,
                                  "message": reply.get("message"),

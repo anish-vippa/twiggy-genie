@@ -12,7 +12,6 @@ from pathlib import Path
 from urllib.error import URLError
 
 from app.catalogue import DATA
-from app.retrieval import DEFAULT_DIRECTORY
 from app.semantics import base_name
 
 from .agent_eval import ROOT, free_port, request
@@ -33,7 +32,7 @@ def main():
         for name in ("restaurants.json", "dishes.json"):
             shutil.copy(DATA / name, Path(tmp) / name)
         web, mcp = free_port(), free_port()
-        env = {**os.environ, "TWIGGY_DATA": tmp, "TWIGGY_RETRIEVAL_DIR": str(DEFAULT_DIRECTORY),
+        env = {**os.environ, "TWIGGY_DATA": tmp,
                "TWIGGY_MCP_PORT": str(mcp), "TWIGGY_MCP_URL": f"http://127.0.0.1:{mcp}/mcp",
                "GEMINI_MIN_INTERVAL_SECONDS": "4.5"}
         children = []

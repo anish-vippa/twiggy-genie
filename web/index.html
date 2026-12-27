@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="theme-color" content="#08271d">
   <meta name="application-name" content="Twiggy Genie">
-  <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
+  <meta property="og:title" content="Twiggy Genie · AI Food Concierge">
+  <meta property="og:image" content="/assets/logo.jpg">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
   <link rel="manifest" href="/assets/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/layout.css">
@@ -15,7 +18,7 @@
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       <a class="side-brand" href="/" aria-label="Twiggy Genie home">
-        <img src="/assets/brand-dark.svg" alt=""><span><b>Twiggy Genie</b><small>AI Food Concierge</small></span>
+        <span class="brand-logo-wrap"><img src="/assets/logo.jpg" alt="Twiggy Genie logo"></span><span><b>Twiggy Genie</b><small>AI Food Concierge</small></span>
       </a>
       <button class="profile-card" id="side-profile"><span class="avatar" id="avatar">G</span><span><b id="profile-name">Guest</b><small id="profile-city">Bengaluru</small></span><span class="chev">⌄</span></button>
       <nav class="side-nav" aria-label="Navigation">
@@ -34,6 +37,7 @@
         <button class="pref-line" id="pref-budget"></button>
       </div>
       <div class="side-bottom">
+        <button class="side-link" id="account-btn"><i data-icon="user"></i><span id="account-label">Account / Sign in</span></button>
         <button class="side-link" id="settings"><i data-icon="settings"></i>Settings</button>
         <button class="side-link" id="help"><i data-icon="help"></i>Help &amp; support</button>
       </div>
@@ -41,7 +45,7 @@
     <main class="main-area">
       <header class="main-header">
         <button class="menu-btn" id="menu-btn" aria-label="Open navigation">☰</button>
-        <a class="mobile-brand" href="/"><img src="/assets/brand.svg" alt="">Twiggy Genie</a>
+        <a class="mobile-brand" href="/"><img src="/assets/icon-192.png" alt="Twiggy Genie">Twiggy Genie</a>
         <div class="mode-toggle" aria-label="Choose experience">
           <button class="mode-active" data-mode="chat"><i data-icon="sparkle"></i>Chat with Genie</button>
           <button data-mode="explore"><i data-icon="grid"></i>Explore</button>
@@ -59,7 +63,7 @@
           </div>
         </div>
         <div class="conversation" id="conversation" hidden>
-          <div class="conversation-head"><span class="mini-mascot" id="mini-mascot"></span><div><b>Genie</b><small>AI Food Concierge</small></div><button class="subtle-btn" id="new-chat">＋ New chat</button></div>
+          <div class="conversation-head"><span class="mini-mascot" id="mini-mascot"></span><div><b>Genie</b><small>AI Food Concierge</small></div><button class="subtle-btn" id="tts-toggle" aria-pressed="false" title="Toggle voice replies">🔇 Voice</button><button class="subtle-btn" id="new-chat">＋ New chat</button></div>
           <div class="messages" id="chat-scroll" aria-live="polite"></div>
         </div>
         <form class="composer" id="chat-form">
@@ -75,9 +79,17 @@
       </section>
       <section class="explore-view" id="explore-view" hidden>
         <div class="explore-location"><div><span class="overline">DELIVERING TO</span><h2 id="explore-city"></h2></div><button class="subtle-btn" id="change-city">Change location</button></div>
-        <div class="search-row"><label class="search-box"><span id="search-icon"></span><input id="search" placeholder="Search dishes or cuisines" aria-label="Search dishes or cuisines"></label><button class="outline-btn" id="restaurants-btn">Restaurants</button></div>
-        <div class="filters"><button class="filter selected" data-filter="all">All dishes</button><button class="filter" data-filter="spicy">Spicy</button><button class="filter" data-filter="jain">Jain-friendly</button><button class="filter" data-filter="budget">Under ₹300</button></div>
+        <div class="search-row">
+          <div class="search-wrap" id="search-wrap">
+            <label class="search-box"><span id="search-icon"></span><input id="search" placeholder="Search dishes, restaurants or cuisines" aria-label="Search dishes, restaurants or cuisines" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest"></label>
+            <div class="suggest-box" id="search-suggest" role="listbox" hidden></div>
+          </div>
+          <button class="outline-btn" id="restaurants-btn">Restaurants</button>
+        </div>
+        <div class="filters"><button class="filter selected" data-filter="all">All dishes</button><button class="filter" data-filter="spicy">Spicy</button><button class="filter" data-filter="jain">Jain-friendly</button><button class="filter" data-filter="budget">Under ₹300</button><button class="filter context-chip" id="time-suggest">◷ Meal picks</button><button class="filter context-chip" id="weather-suggest">☁ Weather picks</button></div>
+        <div id="context-banner" class="active-menu" hidden></div>
         <div id="explore-sections"></div>
+        <div class="active-menu" id="active-menu" hidden></div>
         <div class="section-head"><div><h2>Explore all dishes</h2><p id="result-count"></p></div></div>
         <div class="recommend-grid" id="dish-grid"></div><button class="load-more" id="load-more">Show more dishes</button>
       </section>
