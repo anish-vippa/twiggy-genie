@@ -14,6 +14,17 @@ Twiggy Genie is an end-to-end AI-powered food ordering platform built for **Acci
 
 ---
 
+## Live Deployment
+
+- **Web App:** https://twiggy-genie-r59m.onrender.com
+- **Metrics Dashboard:** https://twiggy-genie-r59m.onrender.com/metrics
+- **Authenticated Remote MCP (Streamable HTTP):** `https://twiggy-genie-r59m.onrender.com/mcp`
+- **Evaluator Token Endpoint:** `POST https://twiggy-genie-r59m.onrender.com/api/eval/token`
+
+> **Free-tier note:** Hosted on Render's free Web Service (`TWIGGY_AUTO_SEED=1`). After ~15 minutes of inactivity the container sleeps (first request takes ~30–50 s to wake and auto-seed the 120 restaurants / 3,000 dishes) and ephemeral SQLite sessions reset on container restart.
+
+---
+
 ## Key Features
 
 - **Multi-user Authentication & Strict Isolation (`M1`):** Email/password signup & login (`scrypt` salted password hashing, SHA-256 hashed Bearer/HttpOnly cookie sessions), guest mode, delivery address, dietary preferences (`veg`, `jain`, `eggetarian`, `nonveg`), listed allergen exclusions, and default budget. Every cart, preview, order, favourite, and conversation is strictly isolated per `user_id`.

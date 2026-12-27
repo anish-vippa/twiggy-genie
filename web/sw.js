@@ -1,4 +1,4 @@
-const CACHE = 'twiggy-genie-shell-v1';
+const CACHE = 'twiggy-genie-shell-v2';
 const SHELL = ['/assets/style.css', '/assets/layout.css', '/assets/ui.js', '/assets/art.js', '/assets/logo.jpg', '/assets/icon-192.png', '/assets/favicon.png'];
 
 self.addEventListener('install', e => {
@@ -14,6 +14,17 @@ self.addEventListener('fetch', e => {
   // Never cache API, auth, MCP, or metrics endpoints
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/mcp')) return;
   if (url.pathname.startsWith('/assets/')) {
+    // Network-first for JS/CSS so deployments take effect immediately
+    if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+      e.respondWith(fetch(e.request).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
+        return res;
+      }).catch(() => caches.match(e.request)));
+      return;
+    }
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
   }
 });

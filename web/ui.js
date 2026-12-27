@@ -259,8 +259,9 @@ async function send(text){
  let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller?.abort()},180000);
  let streamed=null;
  try{
-  const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,last_dish:s.last,context:s.context,conversation_id:s.conversation}),signal:controller.signal});
-  if(!r.ok)throw Error('Genie is unavailable.');
+  const r=await fetch('/api/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,last_dish:s.last,context:s.context,conversation_id:s.conversation}),signal:controller.signal});
+  if(r.status===401){authDialog('login');throw Error('Your session expired or you are not signed in. Please sign in or continue as guest.')}
+  if(!r.ok){const err=await r.json().catch(()=>({}));throw Error(err.message||err.detail?.message||'Genie is temporarily unavailable (HTTP '+r.status+').')}
   const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
   while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
    for(const line of lines){if(!line)continue;const e=JSON.parse(line);

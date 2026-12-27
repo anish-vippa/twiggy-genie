@@ -26,9 +26,14 @@ AccioJob India AI Open (Round 2 — AI Engineer Build): AI-powered food ordering
 - `node --check web/ui.js; node --check web/art.js; node --check web/sw.js` → **OK**
 - `.\.venv\Scripts\python.exe -m compileall -q app scripts tests` → **OK**
 
+## Live Deployment (Render)
+- **Web App:** `https://twiggy-genie-r59m.onrender.com`
+- **Metrics Dashboard:** `https://twiggy-genie-r59m.onrender.com/metrics`
+- **MCP Endpoint:** `https://twiggy-genie-r59m.onrender.com/mcp`
+- **Evaluator Token:** `POST https://twiggy-genie-r59m.onrender.com/api/eval/token`
+
 ## Pending / Remaining Items
-- Push finalized commit to `origin main` (`https://github.com/anish-vippa/twiggy-genie`) after user review/approval.
-- Deploy publicly (Render/Railway/Fly.io using single-port `Dockerfile`) so judges can reach `/mcp` and `/api/eval/token`.
+- Verify Render auto-redeploy after latest push (`ui.js` 401/session-expiry UX fix, `sw.js` network-first assets, `Dockerfile` `reports/` copy).
 - Optional: Run `.\.venv\Scripts\python.exe -m scripts.agent_eval --live --limit 40 --delay 4.5` when ready to record a fresh post-auth 40-intent live report.
 
 ## Startup Command (PowerShell)
